@@ -919,7 +919,7 @@ function cuerpoCard() {
     ${Y.dias_partido.length ? '<details><summary>Después del partido</summary><ul class="lista"><li>Estirar 5 minutos</li><li>Beber y comer con proteína</li><li>El lunes, sin fuerza intensa</li></ul></details>' : ''}</section>`;
 }
 function vYo() {
-  return '<h1>Yo</h1>' + menteCard() + aguaCard() + (Y.comida ? comidaCard() : '') + (Y.cuerpo ? cuerpoCard() : '');
+  return '<h1>Yo</h1>' + menteCard() + (Y.agua === false ? '' : aguaCard()) + (Y.comida ? comidaCard() : '') + (Y.cuerpo ? cuerpoCard() : '');
 }
 
 window.FAM_MODS.push({

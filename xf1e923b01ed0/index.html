@@ -125,7 +125,7 @@ details>summary{cursor:pointer}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": true, "dias_partido": [6], "dias_entreno": [2, 4]}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}}}; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": true, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}}}; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -919,7 +919,7 @@ function cuerpoCard() {
     ${Y.dias_partido.length ? '<details><summary>Después del partido</summary><ul class="lista"><li>Estirar 5 minutos</li><li>Beber y comer con proteína</li><li>El lunes, sin fuerza intensa</li></ul></details>' : ''}</section>`;
 }
 function vYo() {
-  return '<h1>Yo</h1>' + menteCard() + aguaCard() + (Y.comida ? comidaCard() : '') + (Y.cuerpo ? cuerpoCard() : '');
+  return '<h1>Yo</h1>' + menteCard() + (Y.agua === false ? '' : aguaCard()) + (Y.comida ? comidaCard() : '') + (Y.cuerpo ? cuerpoCard() : '');
 }
 
 window.FAM_MODS.push({
