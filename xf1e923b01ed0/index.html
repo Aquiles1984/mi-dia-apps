@@ -141,7 +141,7 @@ const NAV = {
 // ---------- estado ----------
 function vacio() {
   const base = { version: 1, perfil: P.id, sig: 1, ultima_copia: null, objetivos: [], tareas: [], programas: [],
-                 planning: [], excepciones: [], registros: {}, prompts: [], notas: [], modo: {}, checkins: {}, manana: [[], [], [], [], [], [], []], agua: {}, horas: {}, senal_vista: {}, contexto: '', repasadas: {}, paquetes: [] };
+                 planning: [], excepciones: [], registros: {}, prompts: [], notas: [], modo: {}, checkins: {}, manana: [[], [], [], [], [], [], []], agua: {}, horas: {}, senal_vista: {}, contexto: '', repasadas: {}, paquetes: [], descansos: {} };
   (window.FAM_MODS || []).forEach(m => Object.assign(base, JSON.parse(JSON.stringify(m.defaults || {}))));
   return base;
 }
@@ -237,11 +237,25 @@ function diasActivos(solo) {
   return d;
 }
 function racha(set) {
+  const desc = S.descansos || {};
   const hoy = new Date(); const activoHoy = set.has(iso(hoy)); let n = 0;
-  for (let i = activoHoy ? 0 : 1; i < 1000; i++) { if (set.has(iso(sumaDias(hoy, -i)))) n++; else break; }
+  for (let i = activoHoy ? 0 : 1; i < 1000; i++) {
+    const f = iso(sumaDias(hoy, -i));
+    if (set.has(f)) n++; else if (desc[f]) continue; else break;
+  }
+  const seguidos = (a, b) => {
+    const dd = Math.round((fechaDe(b) - fechaDe(a)) / 864e5);
+    for (let k = 1; k < dd; k++) if (!desc[iso(sumaDias(fechaDe(a), k))]) return false;
+    return dd >= 1;
+  };
   let mejor = 0, run = 0, prev = null;
-  [...set].sort().forEach(x => { run = prev && Math.round((fechaDe(x) - fechaDe(prev)) / 864e5) === 1 ? run + 1 : 1; mejor = Math.max(mejor, run); prev = x; });
+  [...set].sort().forEach(x => { run = prev && seguidos(prev, x) ? run + 1 : 1; mejor = Math.max(mejor, run); prev = x; });
   return { n, mejor, hoy: activoHoy };
+}
+function botonDescanso() {
+  const h = hoyIso(); const on = (S.descansos || {})[h];
+  if (!on && racha(diasActivos()).n === 0) return '';
+  return `<button class="pill modo${on ? ' on' : ''}" data-a="toggleDescanso">😴 Descanso</button>`;
 }
 function pillRacha(solo) {
   const rc = racha(diasActivos(solo));
@@ -318,7 +332,7 @@ function vHoy() {
   let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
   if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
   h += '<div class="pills">' + pillRacha() + (ci ? `<button class="pill" data-a="checkinEditar">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ''}</button>` : '') +
-    `<button class="pill modo${cargado ? ' on' : ''}" data-a="toggleModo">Día cargado</button><a class="pill" href="#elegir">Elegir mi día</a></div>`;
+    `<button class="pill modo${cargado ? ' on' : ''}" data-a="toggleModo">Día cargado</button><a class="pill" href="#elegir">Elegir mi día</a>${botonDescanso()}</div>`;
   if (!ci) h += `<div class="card checkin"><div class="fila"><span class="grow">¿Cómo vas?</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div><label class="interruptor"><input type="checkbox" id="nochemala"> Dormí mal</label></div>`;
   if (S.modo[hoy] === undefined) {
     const cierre = ses.find(e => e.cierre && !sesHecha(e, hoy));
@@ -667,6 +681,15 @@ const ACCIONES = {
   tareaQuitar(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) t.fecha = null; },
   tareaManana(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) { t.fecha = iso(sumaDias(new Date(), 1)); toast('Para mañana'); } },
   progQuitar(d) { const p = programa(num(d.id)); if (p) { p.en_hoy = false; toast('Quitado de Hoy'); } },
+  toggleDescanso() {
+    const h = hoyIso(); S.descansos = S.descansos || {};
+    if (S.descansos[h]) { delete S.descansos[h]; return; }
+    const lunes = sumaDias(new Date(), -idxDia(new Date())); let usados = 0;
+    for (let i = 0; i < 7; i++) { const f = iso(sumaDias(lunes, i)); if (f !== h && S.descansos[f]) usados++; }
+    const max = P.descansos_semana || 2;
+    if (usados >= max) { toast('Ya usaste los ' + max + ' descansos de esta semana'); return 'sin-guardar'; }
+    S.descansos[h] = true; toast('Descanso: tu racha sigue');
+  },
   aparcarSes(d) { const e = sesion(num(d.id)); if (e) { e.aparcada = !e.aparcada; toast(e.aparcada ? 'Aparcada' : 'Reactivada'); } },
   pausar(d) { const o = objetivo(num(d.id)); if (o) { o.pausado = !o.pausado; toast(o.pausado ? 'Aparcado: no sale en Hoy' : 'Reactivado'); } },
   enHoy(d, el) { const p = programa(num(d.id)); if (p) p.en_hoy = el.checked; },
