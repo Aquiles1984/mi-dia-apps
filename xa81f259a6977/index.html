@@ -93,6 +93,12 @@ details.ses.hecho .cir{background:var(--acento)}
 .grid-mas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 a.card.mas{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:1.8rem;padding:22px 8px;position:relative;color:var(--texto)}
 a.card.mas span{font-size:.95rem}a.card.mas b{position:absolute;top:8px;right:10px;background:var(--rojo);border-radius:99px;font-size:.7rem;padding:0 7px}
+.pill.modo{cursor:pointer;font:inherit;font-size:.85rem}.pill.modo.on{background:rgba(251,191,36,.2);color:#fcd34d;border-color:rgba(251,191,36,.45)}
+button.pill{font:inherit;font-size:.85rem}
+.checkin .emo{font-size:1.7rem;background:rgba(255,255,255,.08);border:1px solid var(--borde);border-radius:14px;width:54px;height:48px}
+.aviso.fila{align-items:center}
+details.manana summary{font-weight:600}
+body.cargado .fondo{background:radial-gradient(circle at 12% 12%,rgba(251,191,36,.18),transparent 45%),radial-gradient(circle at 90% 85%,rgba(251,146,60,.12),transparent 45%)}
 
 </style>
 </head>
@@ -130,7 +136,7 @@ const NAV = {
 // ---------- estado ----------
 function vacio() {
   const base = { version: 1, perfil: P.id, sig: 1, ultima_copia: null, objetivos: [], tareas: [], programas: [],
-                 planning: [], excepciones: [], registros: {}, prompts: [], notas: [] };
+                 planning: [], excepciones: [], registros: {}, prompts: [], notas: [], modo: {}, checkins: {}, manana: [[], [], [], [], [], [], []] };
   (window.FAM_MODS || []).forEach(m => Object.assign(base, JSON.parse(JSON.stringify(m.defaults || {}))));
   return base;
 }
@@ -219,36 +225,62 @@ function metasSemana() {
     return { o, n, meta: o.meta_semanal };
   });
 }
-function filaSesion(e, fecha, prox) {
+function filaSesion(e, fecha, prox, cargado) {
   const ok = sesHecha(e, fecha);
-  const pasos = e.ejercicios.length ? '<ul class="lista">' + e.ejercicios.map(x => {
+  const alt = cargado && e.alt ? e.alt : null;
+  const pasos = !alt && e.ejercicios.length ? '<ul class="lista">' + e.ejercicios.map(x => {
     const o = S.registros[x.id + '|' + fecha];
     return `<li class="${o ? 'hecho' : ''}"><button class="check" data-a="toggleEj" data-id="${x.id}" data-ses="${e.id}">${o ? '☑' : '☐'}</button><span class="grow">${esc(x.texto)}</span>${enlaceHtml(x.enlace)}</li>`;
   }).join('') + '</ul>' : '';
-  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}"${prox ? ' open' : ''}><summary><button class="cir" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button><span class="h">${esc(e.hora || '')}</span><span class="t">${esc(e.etiq || e.titulo)}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${e.duracion_min ? `<span class="d">${e.duracion_min}′</span>` : ''}</summary>${e.detalle ? `<p class="desc">${esc(e.detalle)}</p>` : ''}${pasos}<a class="ed" href="#sesion/${e.id}">editar</a></details>`;
+  const dur = alt ? alt.duracion_min : e.duracion_min;
+  const detalle = alt ? alt.detalle : e.detalle;
+  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}"${prox ? ' open' : ''}><summary><button class="cir" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button><span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${detalle ? `<p class="desc">${esc(detalle)}</p>` : ''}${pasos}<a class="ed" href="#sesion/${e.id}">editar</a></details>`;
+}
+function cardManana(hoy, ahora) {
+  if (ahora < 20 * 60) return '';
+  const items = (S.manana || [])[(idxDia(new Date()) + 1) % 7] || [];
+  if (!items.length) return '';
+  const hechos = items.filter((_, i) => S.registros['m' + i + '|' + hoy]).length;
+  return `<details class="card manana"${hechos < items.length ? ' open' : ''}><summary>🎒 Mañana listo <span class="chip">${hechos}/${items.length}</span></summary><ul class="lista">` + items.map((t, i) => {
+    const o = S.registros['m' + i + '|' + hoy];
+    return `<li class="${o ? 'hecho' : ''}"><button class="check" data-a="toggleManana" data-i="${i}">${o ? '☑' : '☐'}</button><span class="grow">${esc(t)}</span></li>`;
+  }).join('') + '</ul></details>';
 }
 function vHoy() {
   const hoy = hoyIso(); const idx = idxDia(new Date()); const ahora = new Date().getHours() * 60 + new Date().getMinutes();
-  const sem = agendaSemana(); const ses = sem[idx].filter(e => !e.cancelada);
+  const sem = agendaSemana(); let ses = sem[idx].filter(e => !e.cancelada);
+  const cargado = S.modo[hoy] === 'cargado'; const ci = S.checkins[hoy];
+  let ocultas = [];
+  if (cargado) { const vis = []; ses.forEach(e => { (e.tipo === 'fijo' || e.tipo === 'esencial' || e.alt ? vis : ocultas).push(e); }); ses = vis; }
   const hechas = ses.filter(e => sesHecha(e, hoy)).length;
   const prox = ses.find(e => !sesHecha(e, hoy) && (minDe(e.hora) === null || minDe(e.hora) + (e.duracion_min || 0) >= ahora));
   const minimos = ses.filter(e => e.minimo);
   const activo = id => !(objetivo(id) || {}).pausado;
-  const tareas = S.tareas.filter(t => t.fecha && t.fecha <= hoy && activo(t.objetivo_id) && (!t.completada || t.fecha_completado === hoy));
-  const pasos = S.programas.filter(p => p.en_hoy && activo(p.objetivo_id) && siguientePaso(p));
-  const nTarj = P.modulos.includes('repaso') ? tarjetasPendientes().length : 0;
+  const tareas = cargado ? [] : S.tareas.filter(t => t.fecha && t.fecha <= hoy && activo(t.objetivo_id) && (!t.completada || t.fecha_completado === hoy));
+  const pasos = cargado ? [] : S.programas.filter(p => p.en_hoy && activo(p.objetivo_id) && siguientePaso(p));
+  const nTarj = !cargado && P.modulos.includes('repaso') ? tarjetasPendientes().length : 0;
   const vacioTodo = !S.objetivos.length && !S.planning.length;
   const dias = S.ultima_copia ? Math.floor((Date.now() - new Date(S.ultima_copia).getTime()) / 864e5) : null;
   let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
   if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
+  h += '<div class="pills">' + (ci ? `<button class="pill" data-a="checkinEditar">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ''}</button>` : '') +
+    `<button class="pill modo${cargado ? ' on' : ''}" data-a="toggleModo">Día cargado</button></div>`;
+  if (!ci) h += `<div class="card checkin"><div class="fila"><span class="grow">¿Cómo vas?</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div><label class="interruptor"><input type="checkbox" id="nochemala"> Dormí mal</label></div>`;
+  if (S.modo[hoy] === undefined) {
+    const cierre = ses.find(e => e.cierre && !sesHecha(e, hoy));
+    const tarde = cierre && minDe(cierre.hora) !== null && ahora >= minDe(cierre.hora) + 30;
+    if (tarde || (ci && (ci.energia === 1 || ci.noche))) h += `<div class="aviso fila"><span class="grow">${tarde ? 'Te has pasado de hora' : 'Poca energía'}: ¿día cargado?</span><button class="btn peque" data-a="setModo" data-m="cargado">Sí</button><button class="btn peque gris" data-a="setModo" data-m="normal">No</button></div>`;
+  }
   if (minimos.length) h += '<div class="pills">' + minimos.map(e => `<span class="pill${sesHecha(e, hoy) ? ' ok' : ''}">${sesHecha(e, hoy) ? '✓ ' : ''}${esc(e.etiq || e.titulo)}</span>`).join('') + '</div>';
   const metas = metasSemana();
   if (metas.length) h += '<div class="pills">' + metas.map(m => `<a class="pill meta${m.n >= m.meta ? ' ok' : ''}" href="#objetivo/${m.o.id}">${esc(m.o.etiq || m.o.titulo)} ${m.n}/${m.meta}</a>`).join('') + '</div>';
   if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
   else if (dias === null || dias >= 7) h += '<a class="aviso" href="#ajustes">💾 Haz una copia de seguridad</a>';
   if (nTarj) h += `<a class="aviso" href="#repaso">🧠 ${nTarj} tarjeta${nTarj > 1 ? 's' : ''}</a>`;
-  h += (window.FAM_MODS || []).map(m => (m.hoy ? m.hoy() : '')).join('');
-  if (ses.length) h += '<div class="sesiones">' + ses.map(e => filaSesion(e, hoy, e === prox)).join('') + '</div>';
+  h += cardManana(hoy, ahora);
+  if (!cargado) h += (window.FAM_MODS || []).map(m => (m.hoy ? m.hoy() : '')).join('');
+  if (ses.length) h += '<div class="sesiones">' + ses.map(e => filaSesion(e, hoy, e === prox, cargado)).join('') + '</div>';
+  if (cargado && ocultas.length) h += `<details class="card"><summary>Hoy no (${ocultas.length})</summary><ul class="lista">${ocultas.map(e => `<li><span class="hora">${esc(e.hora || '')}</span><span class="grow">${esc(e.etiq || e.titulo)}</span></li>`).join('')}</ul></details>`;
   if (tareas.length || pasos.length) {
     h += '<ul class="lista card">';
     tareas.forEach(t => {
@@ -270,6 +302,10 @@ function vHoy() {
       `<li class="${e.cancelada ? 'cancelada' : ''}"><a href="#sesion/${e.id}">${e.hora ? esc(e.hora) + ' · ' : ''}${esc(e.etiq || e.titulo)}</a></li>`).join('') + '</ul>' : '<p class="meta">—</p>') + '</div>';
   });
   return h + '</div></details>';
+}
+function vManana() {
+  return '<a class="volver" href="#mas">← Más</a><h1>Mañana listo</h1><form class="card form" data-f="manana">' + DIAS.map((d, i) =>
+    `<label>Para el ${d.toLowerCase()} (una cosa por línea)<textarea name="d${i}" rows="3">${esc(((S.manana || [])[i] || []).join('\n'))}</textarea></label>`).join('') + '<button class="btn">Guardar</button></form>';
 }
 
 function vPlanning() {
@@ -338,7 +374,7 @@ function vMas() {
   const todos = [['repaso', '🧠', 'Repaso'], ['formacion', '🤖', 'Formación'], ['compras', '🛒', 'Compras'], ['menus', '🍽️', 'Menús'], ['planning', '🗓️', 'Semana'], ['objetivos', '🎯', 'Metas']];
   const items = todos.filter(([k]) => P.modulos.includes(k) && !nav.includes(k));
   const pend = P.modulos.includes('repaso') ? tarjetasPendientes().length : 0;
-  return '<h1>Más</h1><div class="grid-mas">' + items.concat([['ajustes', '⚙️', 'Ajustes']]).map(([k, ic, n]) =>
+  return '<h1>Más</h1><div class="grid-mas">' + items.concat([['manana', '🎒', 'Mañana listo'], ['ajustes', '⚙️', 'Ajustes']]).map(([k, ic, n]) =>
     `<a class="card mas" href="#${k}">${ic}<span>${n}</span>${k === 'repaso' && pend ? `<b>${pend}</b>` : ''}</a>`).join('') + '</div>';
 }
 
@@ -430,7 +466,7 @@ function vAjustes() {
 // ---------- router ----------
 const RUTAS = {
   hoy: vHoy, planning: vPlanning, sesion: vSesion, objetivos: vObjetivos, objetivo: vObjetivo, programa: vPrograma,
-  repaso: vRepaso, formacion: vFormacion, prompt: vPrompt, ajustes: vAjustes, mas: vMas,
+  repaso: vRepaso, formacion: vFormacion, prompt: vPrompt, ajustes: vAjustes, mas: vMas, manana: vManana,
 };
 const NAV_DE = { sesion: 'planning', objetivo: 'objetivos', programa: 'objetivos', prompt: 'formacion' };
 function navLista() { return P.nav || Object.keys(NAV).filter(k => P.modulos.includes(k)).concat(['mas']); }
@@ -453,6 +489,7 @@ function render(keepScroll) {
     const el = $('#almacen');
     if (el && navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { el.textContent = 'Usado: ' + Math.round(e.usage / 1024) + ' KB'; });
   }
+  document.body.classList.toggle('cargado', n === 'hoy' && S.modo[hoyIso()] === 'cargado');
   window.scrollTo(0, keepScroll ? y : 0);
 }
 window.addEventListener('hashchange', () => { repasoVer = false; render(false); });
@@ -504,6 +541,11 @@ const ACCIONES = {
   },
   toggleTarea(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) { t.completada = !t.completada; t.fecha_completado = t.completada ? hoyIso() : null; } },
   togglePaso(d) { const r = pasoPorId(num(d.id)); if (r) { r.s.completado = !r.s.completado; r.s.fecha_completado = r.s.completado ? hoyIso() : null; } },
+  checkin(d) { S.checkins[hoyIso()] = { energia: num(d.e), noche: !!(document.getElementById('nochemala') || {}).checked }; if (num(d.e) === 1 && S.modo[hoyIso()] === undefined) { /* la sugerencia sale sola */ } },
+  checkinEditar() { delete S.checkins[hoyIso()]; },
+  toggleModo() { const h = hoyIso(); S.modo[h] = S.modo[h] === 'cargado' ? 'normal' : 'cargado'; },
+  setModo(d) { S.modo[hoyIso()] = d.m; },
+  toggleManana(d) { const k = 'm' + d.i + '|' + hoyIso(); if (S.registros[k]) delete S.registros[k]; else S.registros[k] = 1; },
   pausar(d) { const o = objetivo(num(d.id)); if (o) { o.pausado = !o.pausado; toast(o.pausado ? 'Aparcado: no sale en Hoy' : 'Reactivado'); } },
   enHoy(d, el) { const p = programa(num(d.id)); if (p) p.en_hoy = el.checked; },
   borrar(d) { return borrar(d.tipo, num(d.id)); },
@@ -581,6 +623,7 @@ const FORMS = {
     }
     toast('Hecho');
   },
+  manana(f) { S.manana = DIAS.map((_, i) => val(f, 'd' + i).split('\n').map(x => x.trim()).filter(Boolean)); toast('Guardado'); },
   prompt(f, id) {
     const d = { titulo: val(f, 'titulo'), herramienta: val(f, 'herramienta'), texto: val(f, 'texto'), etiquetas: val(f, 'etiquetas'), nota: val(f, 'nota') };
     if (num(id)) Object.assign(S.prompts.find(p => p.id === num(id)), d); else S.prompts.push(Object.assign({ id: nid() }, d));
