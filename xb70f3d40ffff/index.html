@@ -1158,15 +1158,17 @@ function puntos() {
   return h + '</div>';
 }
 function menteCard() {
-  const hoy = hoyIso(); const ci = S().checkins[hoy]; const sn = F.senales();
+  const hoy = hoyIso(); const ci = S().checkins[hoy];
   let h = '<section class="card"><h3>🧠 Mente</h3>';
-  h += puntos();
+  h += puntos() + '<p class="meta">Tu energía, últimos 14 días</p>';
   h += ci ? `<div class="pills"><span class="pill">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ''}</span></div>` : '';
   if (Y.mente === 'completa') {
-    if (sn.length) h += '<ul class="lista">' + sn.map(k => `<li>⚠️ <span class="grow">${esc(F.MSG_SENAL[k])}</span></li>`).join('') + '</ul>';
-    if (Y.ritual !== false) h += `<details><summary>Al acabar la jornada</summary><ul class="lista">${RITUAL.map(t => `<li><span class="grow">${esc(t)}</span></li>`).join('')}</ul></details>`;
+    if (Y.ritual !== false) {
+      const hechos = RITUAL.filter((_, i) => S().registros['r' + i + '|' + hoy]).length;
+      h += `<details data-k="ritual"><summary>Al acabar la jornada <span class="chip">${hechos}/${RITUAL.length}</span></summary><ul class="lista">${RITUAL.map((t, i) => { const o = S().registros['r' + i + '|' + hoy]; return `<li class="${o ? 'hecho' : ''}"><button class="check" data-a="toggleRitual" data-i="${i}">${o ? '☑' : '☐'}</button><span class="grow">${esc(t)}</span></li>`; }).join('')}</ul></details>`;
+    }
   }
-  if (Y.ia_boton) h += '<div class="fila"><button class="btn peque" data-a="preguntar">Preguntar a Claude</button></div>';
+  if (Y.ia_boton) h += '<div class="fila"><button class="btn peque" data-a="preguntar">Copiar mi día para Claude</button></div>';
   return h + '</section>';
 }
 function aguaCard() {
@@ -1199,6 +1201,7 @@ window.FAM_MODS.push({
   rutas: { yo: vYo },
   acciones: {
     aguaTap(d) { const h = hoyIso(); const n = parseInt(d.n, 10); const a = S().agua; a[h] = (a[h] || 0) === n ? n - 1 : n; },
+    toggleRitual(d) { const k = 'r' + d.i + '|' + hoyIso(); const g = S().registros; if (g[k]) delete g[k]; else g[k] = 1; },
     otraComida() { rot += 1; return 'sin-guardar'; },
     copiarLista() { F.copiarTexto('Lista de la compra:\n' + LISTA_BASE.map(x => '- ' + x).join('\n')).then(ok => toast(ok ? 'Lista copiada' : 'No se pudo copiar')); return 'sin-guardar'; },
     preguntar() {
