@@ -125,7 +125,7 @@ details>summary{cursor:pointer}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": true, "ia_boton": true, "dias_partido": [6], "dias_entreno": [2, 4]}, "hoy": {"elegir": false, "aviso_copia": false}}; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": true, "ia_boton": true, "dias_partido": [6], "dias_entreno": [2, 4]}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false}}; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -327,7 +327,7 @@ function avisoSenal(hoy) {
 function vHoy() {
   const hoy = hoyIso(); const idx = idxDia(new Date()); const ahora = new Date().getHours() * 60 + new Date().getMinutes();
   const sem = agendaSemana(); let ses = sem[idx].filter(e => !e.cancelada);
-  const cargado = S.modo[hoy] === 'cargado'; const ci = S.checkins[hoy];
+  const sinCargado = (P.hoy || {}).cargado === false; const cargado = !sinCargado && S.modo[hoy] === 'cargado'; const ci = S.checkins[hoy];
   let ocultas = [];
   if (cargado) { const vis = []; ses.forEach(e => { ((e.tipo === 'normal' || e.tipo === 'bonus') && !e.alt ? ocultas : vis).push(e); }); ses = vis; }
   const hechas = ses.filter(e => sesHecha(e, hoy)).length;
@@ -341,14 +341,15 @@ function vHoy() {
   let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
   if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
   h += '<div class="pills">' + pillRacha() + (ci ? `<span class="pill">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ''}</span>` : '') + '</div>';
-  h += `<details class="card midia" data-k="midia"><summary>⚙ Mi día</summary><ul class="lista">` +
-    `<li><button class="pill modo${cargado ? ' on' : ''}" data-a="toggleModo">Día cargado${cargado ? ' ✓' : ''}</button><span class="grow meta">Solo lo esencial hoy</span></li>` +
+  const itemsMidia =
+    (sinCargado ? '' : `<li><button class="pill modo${cargado ? ' on' : ''}" data-a="toggleModo">Día cargado${cargado ? ' ✓' : ''}</button><span class="grow meta">Solo lo esencial hoy</span></li>`) +
     ((P.hoy || {}).elegir === false ? '' : `<li><a class="pill" href="#elegir">Elegir mi día</a><span class="grow meta">Qué tareas entran hoy</span></li>`) +
     (botonDescanso() ? `<li>${botonDescanso()}<span class="grow meta">Sin perder la racha (y 1 fallo por semana se perdona solo)</span></li>` : '') +
     (ci ? `<li><button class="pill" data-a="checkinEditar">Corregir energía</button><span class="grow meta">Me equivoqué al marcar</span></li>` : '') +
-    `</ul></details>`;
+    '';
+  if (itemsMidia) h += `<details class="card midia" data-k="midia"><summary>⚙ Mi día</summary><ul class="lista">${itemsMidia}</ul></details>`;
   if (!ci) h += `<div class="card checkin"><div class="fila"><span class="grow">¿Cómo vas?</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div><label class="interruptor"><input type="checkbox" id="nochemala"> Dormí mal</label></div>`;
-  if (S.modo[hoy] === undefined) {
+  if (!sinCargado && S.modo[hoy] === undefined) {
     const cierre = ses.find(e => e.cierre && !sesHecha(e, hoy));
     const tarde = cierre && minDe(cierre.hora) !== null && ahora >= minDe(cierre.hora) + 30;
     if (tarde || (ci && (ci.energia === 1 || ci.noche))) h += `<div class="aviso fila"><span class="grow">${tarde ? 'Te has pasado de hora' : 'Poca energía'}: ¿día cargado?</span><button class="btn peque" data-a="setModo" data-m="cargado">Sí</button><button class="btn peque gris" data-a="setModo" data-m="normal">No</button></div>`;
