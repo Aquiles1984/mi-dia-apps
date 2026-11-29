@@ -150,6 +150,7 @@ function tarjetasPendientes(pid) {
   const hoy = hoyIso(); const out = [];
   S.programas.forEach(p => {
     if (pid ? p.id !== pid : !p.en_hoy) return;
+    if ((objetivo(p.objetivo_id) || {}).pausado) return;
     p.tarjetas.forEach(c => { if (c.proxima <= hoy) out.push({ p, c }); });
   });
   return out.sort((a, b) => a.c.caja - b.c.caja || a.c.proxima.localeCompare(b.c.proxima));
@@ -181,8 +182,9 @@ function vHoy() {
   const hoy = hoyIso(); const idx = idxDia(new Date());
   const sem = agendaSemana();
   const sesiones = sem[idx].filter(e => !e.cancelada);
-  const tareas = S.tareas.filter(t => t.fecha && t.fecha <= hoy && (!t.completada || t.fecha_completado === hoy));
-  const pasos = S.programas.filter(p => p.en_hoy && siguientePaso(p));
+  const activo = id => !(objetivo(id) || {}).pausado;
+  const tareas = S.tareas.filter(t => t.fecha && t.fecha <= hoy && activo(t.objetivo_id) && (!t.completada || t.fecha_completado === hoy));
+  const pasos = S.programas.filter(p => p.en_hoy && activo(p.objetivo_id) && siguientePaso(p));
   const nTarj = tarjetasPendientes().length;
   const vacioTodo = !S.objetivos.length && !S.planning.length;
   const dias = S.ultima_copia ? Math.floor((Date.now() - new Date(S.ultima_copia).getTime()) / 864e5) : null;
@@ -278,7 +280,7 @@ function CATEGORIA(k) { return icono(k) + ' ' + (CAT_NOMBRE[k] || k); }
 function vObjetivos() {
   let h = '<h1>🎯 Objetivos</h1>';
   const porCat = {};
-  S.objetivos.forEach(o => { (porCat[o.categoria] = porCat[o.categoria] || []).push(o); });
+  S.objetivos.filter(o => !o.pausado).forEach(o => { (porCat[o.categoria] = porCat[o.categoria] || []).push(o); });
   Object.keys(porCat).forEach(cat => {
     h += `<h2>${CATEGORIA(cat)}</h2><ul class="lista card">` + porCat[cat].map(o => {
       const pend = S.tareas.filter(t => t.objetivo_id === o.id && !t.completada).length;
@@ -287,6 +289,9 @@ function vObjetivos() {
     }).join('') + '</ul>';
   });
   if (!S.objetivos.length) h += '<p class="vacio">Sin objetivos todavía.</p>';
+  const aparcados = S.objetivos.filter(o => o.pausado);
+  if (aparcados.length) h += `<details class="card"><summary>⏸️ Aparcados (${aparcados.length})</summary><ul class="lista">` + aparcados.map(o =>
+    `<li><a class="grow" href="#objetivo/${o.id}">${esc(o.titulo)}</a><button class="btn peque gris" data-a="pausar" data-id="${o.id}">▶️ Reactivar</button></li>`).join('') + '</ul></details>';
   return h + `<h2>Nuevo objetivo</h2><form class="card form" data-f="objetivo"><label>Título<input name="titulo" required></label>
     <label>Tipo<select name="categoria">${opts(Object.keys(CATS).map(k => [k, CATEGORIA(k)]), 'general')}</select></label><button class="btn">Crear</button></form>`;
 }
@@ -306,6 +311,7 @@ function vObjetivo(id) {
   h += `<details class="card"><summary>✏️ Editar objetivo</summary><form class="form" data-f="objetivoEditar" data-id="${o.id}">
     <label>Título<input name="titulo" value="${esc(o.titulo)}" required></label><label>Descripción<textarea name="descripcion" rows="3">${esc(o.descripcion)}</textarea></label>
     <label>Tipo<select name="categoria">${opts(Object.keys(CATS).map(k => [k, CATEGORIA(k)]), o.categoria)}</select></label><button class="btn">Guardar</button></form></details>
+    <div class="fila"><button class="btn peque gris" data-a="pausar" data-id="${o.id}">${o.pausado ? '▶️ Reactivar' : '⏸️ Aparcar'}</button></div>
     <button class="btn peligro" data-a="borrar" data-tipo="objetivo" data-id="${o.id}">Eliminar objetivo</button>`;
   return h;
 }
@@ -437,6 +443,7 @@ const ACCIONES = {
   toggleEj(d) { const k = d.id + '|' + hoyIso(); if (S.registros[k]) delete S.registros[k]; else S.registros[k] = 1; },
   toggleTarea(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) { t.completada = !t.completada; t.fecha_completado = t.completada ? hoyIso() : null; } },
   togglePaso(d) { const r = pasoPorId(num(d.id)); if (r) { r.s.completado = !r.s.completado; r.s.fecha_completado = r.s.completado ? hoyIso() : null; } },
+  pausar(d) { const o = objetivo(num(d.id)); if (o) { o.pausado = !o.pausado; toast(o.pausado ? 'Aparcado: no sale en Hoy' : 'Reactivado'); } },
   enHoy(d, el) { const p = programa(num(d.id)); if (p) p.en_hoy = el.checked; },
   borrar(d) { return borrar(d.tipo, num(d.id)); },
   editarTexto(d) {
