@@ -65,6 +65,34 @@ pre.texto{white-space:pre-wrap;word-break:break-word;font:inherit;background:rgb
 .nav b{position:absolute;top:-2px;right:22%;background:var(--rojo);color:#fff;font-size:.65rem;border-radius:99px;padding:0 6px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:12px}.modal[hidden]{display:none}.modal .card{width:100%;max-width:520px;background:#1a1e33}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#1a1e33;border:1px solid var(--borde);padding:10px 18px;border-radius:99px;z-index:30;font-size:.9rem}.toast[hidden]{display:none}
+.hoyhead{display:flex;justify-content:space-between;align-items:baseline}.hoyhead h1{font-size:1.9rem;margin:.2em 0}
+.prog{font-weight:800;font-size:1.3rem;color:var(--acento)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pill{font-size:.85rem;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--suave);border:1px solid var(--borde)}
+.pill.ok{background:rgba(52,211,153,.18);color:#6ee7b7;border-color:rgba(52,211,153,.35)}
+a.pill.meta{color:var(--texto)}a.pill.meta.ok{color:#6ee7b7}
+.sesiones{margin:12px 0}
+details.ses{background:var(--tarjeta);border:1px solid var(--borde);border-radius:18px;margin:8px 0;padding:0 14px}
+details.ses summary{display:flex;align-items:center;gap:12px;padding:14px 0;cursor:pointer;list-style:none}
+details.ses summary::-webkit-details-marker{display:none}
+details.ses.prox{border-color:var(--acento);background:rgba(124,147,255,.12)}
+details.ses.hecho{opacity:.5}
+details.ses .h{font-weight:700;color:var(--acento);min-width:46px}
+details.ses .t{flex:1;font-weight:600}
+details.ses.hecho .t{text-decoration:line-through}
+details.ses .d{color:var(--suave);font-size:.85rem}
+details.ses .desc{margin:0 0 6px}
+details.ses .lista{padding-bottom:6px}
+details.ses a.ed{display:block;text-align:right;font-size:.8rem;color:var(--suave);padding:2px 0 10px}
+.cir{width:34px;height:34px;border-radius:50%;border:2px solid var(--acento);background:none;color:#fff;font-size:1.1rem;line-height:1;flex:none}
+details.ses.hecho .cir{background:var(--acento)}
+.card.hoy{border-color:var(--acento)}
+.metas{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+.meta-card{display:flex;flex-direction:column;align-items:center;padding:16px 8px;border-radius:18px;background:var(--tarjeta);border:1px solid var(--borde);color:var(--texto)}
+.meta-card b{font-size:1.8rem;color:var(--acento)}.meta-card.ok b{color:#6ee7b7}.meta-card span{font-size:.85rem;color:var(--suave)}
+.grid-mas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+a.card.mas{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:1.8rem;padding:22px 8px;position:relative;color:var(--texto)}
+a.card.mas span{font-size:.95rem}a.card.mas b{position:absolute;top:8px;right:10px;background:var(--rojo);border-radius:99px;font-size:.7rem;padding:0 7px}
 
 </style>
 </head>
@@ -83,7 +111,7 @@ pre.texto{white-space:pre-wrap;word-break:break-word;font:inherit;background:rgb
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus"], "plataforma": "android"}; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "planning", "mas"]}; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -95,7 +123,7 @@ const CAT_NOMBRE = { entrenamiento: 'Entrenamiento', nutricion: 'Nutrición', bi
 const DIAS_CAJA = { 1: 1, 2: 2, 3: 4, 4: 8, 5: 16 };
 const MAX_PASOS_HOY = 3;
 const NAV = {
-  hoy: ['🏠', 'Hoy'], planning: ['🗓️', 'Planning'], objetivos: ['🎯', 'Objetivos'],
+  hoy: ['🏠', 'Hoy'], planning: ['🗓️', 'Semana'], objetivos: ['🎯', 'Metas'],
   repaso: ['🧠', 'Repaso'], formacion: ['🤖', 'Formación'],
 };
 
@@ -173,48 +201,59 @@ function agendaSemana() {
     }
     sem[dest].push(e);
   });
-  sem.forEach(l => l.sort((a, b) => (a.hora || '').localeCompare(b.hora || '')));
+  sem.forEach(l => l.sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99')));
   return sem;
 }
 
 // ---------- vistas ----------
+const minDe = h => { if (!h) return null; const [a, b] = h.split(':').map(Number); return a * 60 + b; };
+function sesHecha(e, fecha) {
+  if (S.registros['s' + e.id + '|' + fecha]) return true;
+  return e.ejercicios.length > 0 && e.ejercicios.every(x => S.registros[x.id + '|' + fecha]);
+}
+function metasSemana() {
+  const lunes = sumaDias(new Date(), -idxDia(new Date()));
+  return S.objetivos.filter(o => o.meta_semanal && !o.pausado).map(o => {
+    let n = 0;
+    S.planning.filter(p => p.objetivo_id === o.id).forEach(p => { if (sesHecha(p, iso(sumaDias(lunes, p.dia)))) n++; });
+    return { o, n, meta: o.meta_semanal };
+  });
+}
+function filaSesion(e, fecha, prox) {
+  const ok = sesHecha(e, fecha);
+  const pasos = e.ejercicios.length ? '<ul class="lista">' + e.ejercicios.map(x => {
+    const o = S.registros[x.id + '|' + fecha];
+    return `<li class="${o ? 'hecho' : ''}"><button class="check" data-a="toggleEj" data-id="${x.id}" data-ses="${e.id}">${o ? '☑' : '☐'}</button><span class="grow">${esc(x.texto)}</span>${enlaceHtml(x.enlace)}</li>`;
+  }).join('') + '</ul>' : '';
+  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}"${prox ? ' open' : ''}><summary><button class="cir" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button><span class="h">${esc(e.hora || '')}</span><span class="t">${esc(e.etiq || e.titulo)}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${e.duracion_min ? `<span class="d">${e.duracion_min}′</span>` : ''}</summary>${e.detalle ? `<p class="desc">${esc(e.detalle)}</p>` : ''}${pasos}<a class="ed" href="#sesion/${e.id}">editar</a></details>`;
+}
 function vHoy() {
-  const hoy = hoyIso(); const idx = idxDia(new Date());
-  const sem = agendaSemana();
-  const sesiones = sem[idx].filter(e => !e.cancelada);
+  const hoy = hoyIso(); const idx = idxDia(new Date()); const ahora = new Date().getHours() * 60 + new Date().getMinutes();
+  const sem = agendaSemana(); const ses = sem[idx].filter(e => !e.cancelada);
+  const hechas = ses.filter(e => sesHecha(e, hoy)).length;
+  const prox = ses.find(e => !sesHecha(e, hoy) && (minDe(e.hora) === null || minDe(e.hora) + (e.duracion_min || 0) >= ahora));
+  const minimos = ses.filter(e => e.minimo);
   const activo = id => !(objetivo(id) || {}).pausado;
   const tareas = S.tareas.filter(t => t.fecha && t.fecha <= hoy && activo(t.objetivo_id) && (!t.completada || t.fecha_completado === hoy));
   const pasos = S.programas.filter(p => p.en_hoy && activo(p.objetivo_id) && siguientePaso(p));
-  const nTarj = tarjetasPendientes().length;
+  const nTarj = P.modulos.includes('repaso') ? tarjetasPendientes().length : 0;
   const vacioTodo = !S.objetivos.length && !S.planning.length;
   const dias = S.ultima_copia ? Math.floor((Date.now() - new Date(S.ultima_copia).getTime()) / 864e5) : null;
-  let h = `<h1>Hola, ${esc(P.corto)} 👋</h1><p class="meta">${DIAS[idx]} ${new Date().getDate()}</p>`;
-  if (vacioTodo) h += `<a class="aviso" href="#ajustes">📥 <strong>Aún no tienes datos.</strong> Importa tu copia en Ajustes.</a>`;
-  else if (dias === null || dias >= 7) h += `<a class="aviso" href="#ajustes">💾 <strong>${dias === null ? 'Aún no has hecho copia de seguridad' : 'Última copia hace ' + dias + ' días'}.</strong> Hazla en Ajustes.</a>`;
-  if (nTarj && P.modulos.includes('repaso')) h += `<a class="aviso" href="#repaso">🧠 <strong>${nTarj} tarjeta(s) de repaso</strong></a>`;
+  let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
+  if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
+  if (minimos.length) h += '<div class="pills">' + minimos.map(e => `<span class="pill${sesHecha(e, hoy) ? ' ok' : ''}">${sesHecha(e, hoy) ? '✓ ' : ''}${esc(e.etiq || e.titulo)}</span>`).join('') + '</div>';
+  const metas = metasSemana();
+  if (metas.length) h += '<div class="pills">' + metas.map(m => `<a class="pill meta${m.n >= m.meta ? ' ok' : ''}" href="#objetivo/${m.o.id}">${esc(m.o.etiq || m.o.titulo)} ${m.n}/${m.meta}</a>`).join('') + '</div>';
+  if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
+  else if (dias === null || dias >= 7) h += '<a class="aviso" href="#ajustes">💾 Haz una copia de seguridad</a>';
+  if (nTarj) h += `<a class="aviso" href="#repaso">🧠 ${nTarj} tarjeta${nTarj > 1 ? 's' : ''}</a>`;
   h += (window.FAM_MODS || []).map(m => (m.hoy ? m.hoy() : '')).join('');
-  if (sesiones.length) {
-    h += '<h2>🕒 Con hora</h2>';
-    sesiones.forEach(e => {
-      const hechos = e.ejercicios.filter(x => S.registros[x.id + '|' + hoy]).length;
-      h += `<article class="card"><header class="sesion"><span class="hora">${esc(e.hora || '—')}</span>
-        <div class="grow"><a class="tit" href="#sesion/${e.id}">${icono(e.categoria)} ${esc(e.titulo)}</a>${e.puntual ? ' <span class="chip">puntual</span>' : ''}
-        <div class="meta">${e.duracion_min ? e.duracion_min + ' min' : ''}${e.ejercicios.length ? ` · ${hechos}/${e.ejercicios.length} hechos` : ''}</div></div></header>`;
-      if (e.ejercicios.length) {
-        h += '<ul class="lista">' + e.ejercicios.map(x => {
-          const ok = S.registros[x.id + '|' + hoy];
-          return `<li class="${ok ? 'hecho' : ''}">  <button class="check" data-a="toggleEj" data-id="${x.id}">${ok ? '☑' : '☐'}</button><span class="grow">${esc(x.texto)}</span>${enlaceHtml(x.enlace)}</li>`;
-        }).join('') + '</ul>';
-      } else if (e.detalle) h += `<p class="desc">${esc(e.detalle)}</p>`;
-      h += '</article>';
-    });
-  }
+  if (ses.length) h += '<div class="sesiones">' + ses.map(e => filaSesion(e, hoy, e === prox)).join('') + '</div>';
   if (tareas.length || pasos.length) {
-    h += '<h2>📋 Durante el día</h2><ul class="lista card">';
+    h += '<ul class="lista card">';
     tareas.forEach(t => {
       const o = objetivo(t.objetivo_id);
-      h += `<li class="${t.completada ? 'hecho' : ''}"><button class="check" data-a="toggleTarea" data-id="${t.id}">${t.completada ? '☑' : '☐'}</button><span class="grow">${esc(t.texto)}</span>${enlaceHtml(t.enlace)}
-        ${!t.completada && t.fecha < hoy ? `<span class="chip rojo">atrasada ${fechaCorta(t.fecha)}</span>` : ''}${o ? `<a class="meta" href="#objetivo/${o.id}">${esc(o.titulo)}</a>` : ''}</li>`;
+      h += `<li class="${t.completada ? 'hecho' : ''}"><button class="check" data-a="toggleTarea" data-id="${t.id}">${t.completada ? '☑' : '☐'}</button><span class="grow">${esc(t.texto)}</span>${enlaceHtml(t.enlace)}${!t.completada && t.fecha < hoy ? '<span class="chip rojo">atrasada</span>' : ''}${o ? `<a class="meta" href="#objetivo/${o.id}">${esc(o.etiq || o.titulo)}</a>` : ''}</li>`;
     });
     const filaPaso = p => {
       const s = siguientePaso(p); const pr = progreso(p);
@@ -222,24 +261,24 @@ function vHoy() {
     };
     pasos.slice(0, MAX_PASOS_HOY).forEach(p => { h += filaPaso(p); });
     h += '</ul>';
-    if (pasos.length > MAX_PASOS_HOY) h += `<details class="card"><summary>${pasos.length - MAX_PASOS_HOY} programa(s) más en curso</summary><ul class="lista">${pasos.slice(MAX_PASOS_HOY).map(filaPaso).join('')}</ul></details>`;
+    if (pasos.length > MAX_PASOS_HOY) h += `<details class="card"><summary>${pasos.length - MAX_PASOS_HOY} más</summary><ul class="lista">${pasos.slice(MAX_PASOS_HOY).map(filaPaso).join('')}</ul></details>`;
   }
-  if (!sesiones.length && !tareas.length && !pasos.length && !vacioTodo) h += '<p class="vacio">Hoy no tienes nada apuntado. Usa ＋ para añadir algo.</p>';
-  h += '<details class="card"><summary>🗓️ Ver la semana</summary><div class="semana">';
+  if (!ses.length && !tareas.length && !pasos.length && !vacioTodo) h += '<p class="vacio">Nada para hoy</p>';
+  h += '<details class="card"><summary>Semana</summary><div class="semana">';
   DIAS.forEach((d, i) => {
     h += `<div class="dia${i === idx ? ' hoy' : ''}"><h4>${d}</h4>` + (sem[i].length ? '<ul>' + sem[i].map(e =>
-      `<li class="${e.cancelada ? 'cancelada' : ''}"><a href="#sesion/${e.id}">${e.hora ? esc(e.hora) + ' — ' : ''}${esc(e.titulo)}</a></li>`).join('') + '</ul>' : '<p class="meta">—</p>') + '</div>';
+      `<li class="${e.cancelada ? 'cancelada' : ''}"><a href="#sesion/${e.id}">${e.hora ? esc(e.hora) + ' · ' : ''}${esc(e.etiq || e.titulo)}</a></li>`).join('') + '</ul>' : '<p class="meta">—</p>') + '</div>';
   });
   return h + '</div></details>';
 }
 
 function vPlanning() {
-  const sem = agendaSemana();
-  let h = '<h1>🗓️ Planning</h1><p class="meta">Tu semana fija. Toca una sesión para cambiarla.</p>';
+  const hoyI = idxDia(new Date());
+  let h = '<h1>Semana</h1>';
   DIAS.forEach((d, i) => {
-    const fijas = S.planning.filter(p => p.dia === i).sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
-    h += `<section class="card"><header class="fila"><h3 class="grow">${d}</h3><a class="btn peque" href="#sesion/nueva-${i}">＋ Sesión</a></header>`;
-    h += fijas.length ? '<ul class="lista">' + fijas.map(p => `<li><span class="hora">${esc(p.hora || '—')}</span><a class="grow" href="#sesion/${p.id}">${icono(p.categoria)} ${esc(p.titulo)}</a><span class="meta">${p.duracion_min ? p.duracion_min + ' min' : ''}</span></li>`).join('') + '</ul>' : '<p class="meta">—</p>';
+    const fijas = S.planning.filter(p => p.dia === i).sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99'));
+    h += `<section class="card${i === hoyI ? ' hoy' : ''}"><header class="fila"><h3 class="grow">${d}</h3><a class="btn peque gris" href="#sesion/nueva-${i}">＋</a></header>`;
+    h += fijas.length ? '<ul class="lista">' + fijas.map(p => `<li><span class="hora">${esc(p.hora || '')}</span><a class="grow" href="#sesion/${p.id}">${esc(p.etiq || p.titulo)}</a></li>`).join('') + '</ul>' : '';
     h += '</section>';
   });
   return h;
@@ -252,6 +291,7 @@ function vSesion(arg) {
   let h = `<a class="volver" href="#planning">← Planning</a><h1>${nueva ? 'Nueva sesión' : esc(p.titulo)}</h1>
   <form class="card form" data-f="sesion" data-id="${p.id}">
     <label>Título<input name="titulo" value="${esc(p.titulo)}" required></label>
+    <div class="dos"><label>Nombre corto<input name="etiq" value="${esc(p.etiq || '')}"></label><label class="interruptor"><input type="checkbox" name="minimo" ${p.minimo ? 'checked' : ''}> Mínimo diario</label></div>
     <div class="dos"><label>Día<select name="dia">${opts(DIAS.map((d, i) => [i, d]), p.dia)}</select></label>
     <label>Hora<input type="time" name="hora" value="${esc(p.hora)}"></label></div>
     <div class="dos"><label>Duración (min)<input type="number" name="duracion_min" min="0" value="${esc(p.duracion_min || '')}"></label>
@@ -278,22 +318,28 @@ function vSesion(arg) {
 function CATEGORIA(k) { return icono(k) + ' ' + (CAT_NOMBRE[k] || k); }
 
 function vObjetivos() {
-  let h = '<h1>🎯 Objetivos</h1>';
-  const porCat = {};
-  S.objetivos.filter(o => !o.pausado).forEach(o => { (porCat[o.categoria] = porCat[o.categoria] || []).push(o); });
-  Object.keys(porCat).forEach(cat => {
-    h += `<h2>${CATEGORIA(cat)}</h2><ul class="lista card">` + porCat[cat].map(o => {
-      const pend = S.tareas.filter(t => t.objetivo_id === o.id && !t.completada).length;
-      const progs = S.programas.filter(p => p.objetivo_id === o.id);
-      return `<li><a class="grow" href="#objetivo/${o.id}">${esc(o.titulo)}</a><span class="meta">${progs.length ? progs.length + ' programa(s) · ' : ''}${pend} pendiente(s)</span></li>`;
-    }).join('') + '</ul>';
-  });
-  if (!S.objetivos.length) h += '<p class="vacio">Sin objetivos todavía.</p>';
+  let h = '<h1>Metas</h1>';
+  const metas = metasSemana();
+  if (metas.length) h += '<div class="metas">' + metas.map(m => `<a class="meta-card${m.n >= m.meta ? ' ok' : ''}" href="#objetivo/${m.o.id}"><b>${m.n}/${m.meta}</b><span>${esc(m.o.etiq || m.o.titulo)}</span></a>`).join('') + '</div>';
+  const activos = S.objetivos.filter(o => !o.pausado);
+  h += '<ul class="lista card">' + (activos.map(o => {
+    const pend = S.tareas.filter(t => t.objetivo_id === o.id && !t.completada).length;
+    return `<li><span>${icono(o.categoria)}</span><a class="grow" href="#objetivo/${o.id}">${esc(o.titulo)}</a>${pend ? `<span class="chip">${pend}</span>` : ''}</li>`;
+  }).join('') || '<li class="meta">Sin metas</li>') + '</ul>';
   const aparcados = S.objetivos.filter(o => o.pausado);
   if (aparcados.length) h += `<details class="card"><summary>⏸️ Aparcados (${aparcados.length})</summary><ul class="lista">` + aparcados.map(o =>
-    `<li><a class="grow" href="#objetivo/${o.id}">${esc(o.titulo)}</a><button class="btn peque gris" data-a="pausar" data-id="${o.id}">▶️ Reactivar</button></li>`).join('') + '</ul></details>';
-  return h + `<h2>Nuevo objetivo</h2><form class="card form" data-f="objetivo"><label>Título<input name="titulo" required></label>
-    <label>Tipo<select name="categoria">${opts(Object.keys(CATS).map(k => [k, CATEGORIA(k)]), 'general')}</select></label><button class="btn">Crear</button></form>`;
+    `<li><a class="grow" href="#objetivo/${o.id}">${esc(o.titulo)}</a><button class="btn peque gris" data-a="pausar" data-id="${o.id}">▶️</button></li>`).join('') + '</ul></details>';
+  return h + `<details class="card"><summary>＋ Nueva meta</summary><form class="form" data-f="objetivo"><label>Título<input name="titulo" required></label>
+    <label>Tipo<select name="categoria">${opts(Object.keys(CATS).map(k => [k, CATEGORIA(k)]), 'general')}</select></label><button class="btn">Crear</button></form></details>`;
+}
+
+function vMas() {
+  const nav = navLista();
+  const todos = [['repaso', '🧠', 'Repaso'], ['formacion', '🤖', 'Formación'], ['compras', '🛒', 'Compras'], ['menus', '🍽️', 'Menús'], ['planning', '🗓️', 'Semana'], ['objetivos', '🎯', 'Metas']];
+  const items = todos.filter(([k]) => P.modulos.includes(k) && !nav.includes(k));
+  const pend = P.modulos.includes('repaso') ? tarjetasPendientes().length : 0;
+  return '<h1>Más</h1><div class="grid-mas">' + items.concat([['ajustes', '⚙️', 'Ajustes']]).map(([k, ic, n]) =>
+    `<a class="card mas" href="#${k}">${ic}<span>${n}</span>${k === 'repaso' && pend ? `<b>${pend}</b>` : ''}</a>`).join('') + '</div>';
 }
 
 function vObjetivo(id) {
@@ -373,29 +419,36 @@ function vPrompt(arg) {
 
 function vAjustes() {
   const c = S.ultima_copia ? new Date(S.ultima_copia).toLocaleString('es-ES') : 'nunca';
-  return `<h1>⚙️ Ajustes</h1><section class="card form"><h3>💾 Copia de seguridad</h3><p class="meta">Última copia: ${c}. Tus datos solo están en este móvil: haz copia con frecuencia.</p>
+  return `<h1>Ajustes</h1><section class="card form"><h3>💾 Copia de seguridad</h3><p class="meta">Última: ${c}</p>
     <div class="fila"><button class="btn peque" data-a="compartir">Compartir copia</button>${P.plataforma === 'ios' ? '' : '<button class="btn peque gris" data-a="exportar">Descargar</button>'}<button class="btn peque gris" data-a="copiarTexto">Copiar como texto</button></div></section>
-    <section class="card form"><h3>📥 Importar copia</h3><label>Archivo<input type="file" id="archivo" accept=".json,application/json"></label>
-    <form data-f="importar"><label>…o pega aquí el texto<textarea name="texto" rows="4"></textarea></label><button class="btn peque">Importar</button></form></section>
-    <section class="card form"><h3>Almacenamiento</h3><p class="meta" id="almacen"></p>${P.plataforma === 'ios' ? '' : '<button class="btn peque gris" data-a="persistir">Proteger datos del navegador</button>'}
-    <button class="btn peque peligro" data-a="borrarTodo">Borrar todos los datos</button></section>`;
+    <section class="card form"><h3>📥 Importar</h3><label>Archivo<input type="file" id="archivo" accept=".json,application/json"></label>
+    <form data-f="importar"><label>O pega el texto<textarea name="texto" rows="3"></textarea></label><button class="btn peque">Importar</button></form></section>
+    <section class="card form"><p class="meta" id="almacen"></p>${P.plataforma === 'ios' ? '' : '<button class="btn peque gris" data-a="persistir">Proteger datos</button>'}
+    <button class="btn peque peligro" data-a="borrarTodo">Borrar todo</button></section>`;
 }
 
 // ---------- router ----------
 const RUTAS = {
   hoy: vHoy, planning: vPlanning, sesion: vSesion, objetivos: vObjetivos, objetivo: vObjetivo, programa: vPrograma,
-  repaso: vRepaso, formacion: vFormacion, prompt: vPrompt, ajustes: vAjustes,
+  repaso: vRepaso, formacion: vFormacion, prompt: vPrompt, ajustes: vAjustes, mas: vMas,
 };
 const NAV_DE = { sesion: 'planning', objetivo: 'objetivos', programa: 'objetivos', prompt: 'formacion' };
+function navLista() { return P.nav || Object.keys(NAV).filter(k => P.modulos.includes(k)).concat(['mas']); }
 function ruta() { const [n, a, b] = (location.hash.slice(1) || 'hoy').split('/'); return [n, a, b]; }
 function render(keepScroll) {
   const y = window.scrollY; const [n, a, b] = ruta();
   const f = RUTAS[n] || vHoy;
   $('#vista').innerHTML = f(a, b);
-  const nav = Object.keys(NAV).filter(k => P.modulos.includes(k));
+  const nav = navLista().filter(k => k === 'mas' || (NAV[k] && P.modulos.includes(k)));
   const pend = P.modulos.includes('repaso') ? tarjetasPendientes().length : 0;
-  $('#nav').innerHTML = nav.map(k => `<a href="#${k}" class="${(n === k || NAV_DE[n] === k) ? 'act' : ''}">${NAV[k][0]}${k === 'repaso' && pend ? `<b>${pend}</b>` : ''}<span>${NAV[k][1]}</span></a>`).join('') +
-    `<a href="#ajustes" class="${n === 'ajustes' ? 'act' : ''}">⚙️<span>Ajustes</span></a>`;
+  const destino = NAV_DE[n] || n;
+  const enMas = !nav.includes(destino) && destino !== 'hoy';
+  $('#nav').innerHTML = nav.map(k => {
+    const [ic, nom] = k === 'mas' ? ['⋯', 'Más'] : NAV[k];
+    const act = k === 'mas' ? enMas : destino === k;
+    const badge = pend && (k === 'repaso' || (k === 'mas' && !nav.includes('repaso')));
+    return `<a href="#${k}" class="${act ? 'act' : ''}">${ic}${badge ? `<b>${pend}</b>` : ''}<span>${nom}</span></a>`;
+  }).join('');
   if (n === 'ajustes') {
     const el = $('#almacen');
     if (el && navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { el.textContent = 'Usado: ' + Math.round(e.usage / 1024) + ' KB'; });
@@ -440,7 +493,15 @@ function borrar(tipo, id) {
   return true;
 }
 const ACCIONES = {
-  toggleEj(d) { const k = d.id + '|' + hoyIso(); if (S.registros[k]) delete S.registros[k]; else S.registros[k] = 1; },
+  toggleEj(d) {
+    const k = d.id + '|' + hoyIso(); if (S.registros[k]) delete S.registros[k]; else S.registros[k] = 1;
+    if (!S.registros[k] && d.ses) delete S.registros['s' + d.ses + '|' + hoyIso()];
+  },
+  toggleSes(d) {
+    const e = sesion(num(d.id)); if (!e) return; const hoy = hoyIso();
+    if (sesHecha(e, hoy)) { delete S.registros['s' + e.id + '|' + hoy]; e.ejercicios.forEach(x => { delete S.registros[x.id + '|' + hoy]; }); }
+    else { S.registros['s' + e.id + '|' + hoy] = 1; e.ejercicios.forEach(x => { S.registros[x.id + '|' + hoy] = 1; }); }
+  },
   toggleTarea(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) { t.completada = !t.completada; t.fecha_completado = t.completada ? hoyIso() : null; } },
   togglePaso(d) { const r = pasoPorId(num(d.id)); if (r) { r.s.completado = !r.s.completado; r.s.fecha_completado = r.s.completado ? hoyIso() : null; } },
   pausar(d) { const o = objetivo(num(d.id)); if (o) { o.pausado = !o.pausado; toast(o.pausado ? 'Aparcado: no sale en Hoy' : 'Reactivado'); } },
@@ -477,6 +538,7 @@ const ACCIONES = {
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.type === 'checkbox') return;
+  if (b.closest('summary')) e.preventDefault();
   const f = ACCIONES[b.dataset.a]; if (!f) return;
   const r = f(b.dataset, b);
   if (r === false || r === 'sin-guardar') { if (r === 'sin-guardar') render(true); return; }
@@ -504,7 +566,8 @@ const FORMS = {
   ejercicio(f, id) { sesion(num(id)).ejercicios.push({ id: nid(), texto: val(f, 'texto'), enlace: null, duracion_seg: null }); },
   sesion(f, id) {
     const d = { titulo: val(f, 'titulo'), dia: num(val(f, 'dia')), hora: val(f, 'hora'), duracion_min: num(val(f, 'duracion_min')) || null,
-                categoria: val(f, 'categoria'), objetivo_id: num(val(f, 'objetivo_id')) || null, detalle: val(f, 'detalle'), enlace: val(f, 'enlace') || null };
+                categoria: val(f, 'categoria'), objetivo_id: num(val(f, 'objetivo_id')) || null, detalle: val(f, 'detalle'), enlace: val(f, 'enlace') || null,
+                etiq: val(f, 'etiq') || null, minimo: !!f.querySelector('[name=minimo]').checked };
     if (num(id)) Object.assign(sesion(num(id)), d); else { S.planning.push(Object.assign({ id: nid(), ejercicios: [] }, d)); }
     location.hash = '#planning'; toast('Guardado'); return 'ir';
   },
