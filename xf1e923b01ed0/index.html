@@ -222,6 +222,37 @@ function sesHecha(e, fecha) {
   if (S.registros['s' + e.id + '|' + fecha]) return true;
   return e.ejercicios.length > 0 && e.ejercicios.every(x => S.registros[x.id + '|' + fecha]);
 }
+const HITOS = [2, 3, 5, 7, 10, 14, 21, 30, 60, 100];
+function diasActivos(solo) {
+  const d = new Set();
+  (S.pildoras || []).forEach(p => p.fecha_visto && d.add(p.fecha_visto));
+  (S.buzon || []).forEach(b => b.fecha && d.add(b.fecha));
+  if (solo === 'aprender') return d;
+  S.tareas.forEach(t => t.completada && t.fecha_completado && d.add(t.fecha_completado));
+  S.programas.forEach(p => p.pasos.forEach(x => x.completado && x.fecha_completado && d.add(x.fecha_completado)));
+  Object.keys(S.registros).forEach(k => { const m = /\|(\d{4}-\d\d-\d\d)$/.exec(k); if (m) d.add(m[1]); });
+  Object.keys(S.checkins).forEach(f => d.add(f));
+  Object.keys(S.repasadas || {}).forEach(f => { if (S.repasadas[f] > 0) d.add(f); });
+  Object.keys(S.agua || {}).forEach(f => { if (S.agua[f] > 0) d.add(f); });
+  return d;
+}
+function racha(set) {
+  const hoy = new Date(); const activoHoy = set.has(iso(hoy)); let n = 0;
+  for (let i = activoHoy ? 0 : 1; i < 1000; i++) { if (set.has(iso(sumaDias(hoy, -i)))) n++; else break; }
+  let mejor = 0, run = 0, prev = null;
+  [...set].sort().forEach(x => { run = prev && Math.round((fechaDe(x) - fechaDe(prev)) / 864e5) === 1 ? run + 1 : 1; mejor = Math.max(mejor, run); prev = x; });
+  return { n, mejor, hoy: activoHoy };
+}
+function pillRacha(solo) {
+  const rc = racha(diasActivos(solo));
+  const ic = solo === 'aprender' ? '📖' : '🔥';
+  if (rc.n > 0) return `<span class="pill ok">${ic} ${rc.n} ${rc.n === 1 ? 'día' : 'días'}</span>`;
+  return rc.mejor > 0 ? `<span class="pill">Mejor racha ${rc.mejor}</span>` : '';
+}
+function hito(antes) {
+  const d = racha(diasActivos());
+  if (d.n > antes && HITOS.includes(d.n)) toast('🔥 ' + d.n + ' días seguidos');
+}
 function metasSemana() {
   const lunes = sumaDias(new Date(), -idxDia(new Date()));
   return S.objetivos.filter(o => o.meta_semanal && !o.pausado).map(o => {
@@ -286,7 +317,7 @@ function vHoy() {
   const dias = S.ultima_copia ? Math.floor((Date.now() - new Date(S.ultima_copia).getTime()) / 864e5) : null;
   let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
   if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
-  h += '<div class="pills">' + (ci ? `<button class="pill" data-a="checkinEditar">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ''}</button>` : '') +
+  h += '<div class="pills">' + pillRacha() + (ci ? `<button class="pill" data-a="checkinEditar">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ''}</button>` : '') +
     `<button class="pill modo${cargado ? ' on' : ''}" data-a="toggleModo">Día cargado</button><a class="pill" href="#elegir">Elegir mi día</a></div>`;
   if (!ci) h += `<div class="card checkin"><div class="fila"><span class="grow">¿Cómo vas?</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div><label class="interruptor"><input type="checkbox" id="nochemala"> Dormí mal</label></div>`;
   if (S.modo[hoy] === undefined) {
@@ -423,10 +454,13 @@ function vHistorial() {
   S.tareas.filter(t => t.completada && t.fecha_completado).forEach(t => items.push([t.fecha_completado, '✓', t.texto]));
   S.programas.forEach(p => p.pasos.filter(x => x.completado && x.fecha_completado).forEach(x => items.push([x.fecha_completado, '📚', x.titulo])));
   Object.keys(S.registros).forEach(k => { const m = /^s(\d+)\|(\d{4}-\d\d-\d\d)$/.exec(k); if (m) { const e = sesion(num(m[1])); if (e) items.push([m[2], '●', e.etiq || e.titulo]); } });
-  if (!items.length) return '<h1>Historial</h1><p class="vacio">Aún no hay nada</p>';
+  const rc = racha(diasActivos()); const lunes = sumaDias(new Date(), -idxDia(new Date())); const act = diasActivos();
+  let semana = 0; for (let i = 0; i < 7; i++) if (act.has(iso(sumaDias(lunes, i)))) semana++;
+  const resumen = `<div class="metas"><div class="meta-card"><b>${rc.n}</b><span>racha</span></div><div class="meta-card"><b>${rc.mejor}</b><span>mejor</span></div><div class="meta-card"><b>${semana}/7</b><span>esta semana</span></div></div>`;
+  if (!items.length) return '<h1>Historial</h1>' + resumen + '<p class="vacio">Aún no hay nada</p>';
   const por = {};
   items.forEach(([f, ic, t]) => { (por[f] = por[f] || []).push(ic + ' ' + t); });
-  return '<h1>Historial</h1>' + Object.keys(por).sort().reverse().slice(0, 60).map(f => `<h2>${fechaCorta(f)}</h2><ul class="lista card">${por[f].map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('');
+  return '<h1>Historial</h1>' + resumen + Object.keys(por).sort().reverse().slice(0, 60).map(f => `<h2>${fechaCorta(f)}</h2><ul class="lista card">${por[f].map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('');
 }
 
 function vMas() {
@@ -670,8 +704,10 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.type === 'checkbox') return;
   if (b.closest('summary')) e.preventDefault();
   const f = ACCIONES[b.dataset.a]; if (!f) return;
+  const antes = racha(diasActivos()).n;
   const r = f(b.dataset, b);
   if (r === false || r === 'sin-guardar') { if (r === 'sin-guardar') render(true); return; }
+  hito(antes);
   guardar(); render(true);
 });
 document.addEventListener('change', e => {
@@ -730,8 +766,8 @@ const FORMS = {
 };
 document.addEventListener('submit', e => {
   const f = e.target.closest('form[data-f]'); if (!f) return; e.preventDefault();
-  const fn = FORMS[f.dataset.f]; if (!fn) return; const r = fn(f, f.dataset.id, e);
-  if (r === 'sin-guardar') return; guardar(); render(r !== 'ir');
+  const fn = FORMS[f.dataset.f]; if (!fn) return; const antes = racha(diasActivos()).n; const r = fn(f, f.dataset.id, e);
+  if (r === 'sin-guardar') return; hito(antes); guardar(); render(r !== 'ir');
 });
 function abrirAnadir() {
   const f = $('#formAnadir');
@@ -742,7 +778,7 @@ function abrirAnadir() {
 // ---------- API para módulos y arranque ----------
 window.FAM = {
   get S() { return S; }, P, nid, esc, opts, iso, hoyIso, sumaDias, fechaCorta, fechaDe, idxDia, toast, num, val, guardar, render,
-  ACCIONES, FORMS, RUTAS, enlaceHtml, objetivo, DIAS, copiarTexto, senales, sesHecha, minDe, agendaSemana, metasSemana, MSG_SENAL,
+  ACCIONES, FORMS, RUTAS, pillRacha, racha, diasActivos, enlaceHtml, objetivo, DIAS, copiarTexto, senales, sesHecha, minDe, agendaSemana, metasSemana, MSG_SENAL,
   iniciar() {
     (window.FAM_MODS || []).forEach(m => {
       Object.assign(RUTAS, m.rutas || {}); Object.assign(ACCIONES, m.acciones || {});
@@ -888,7 +924,7 @@ function tarjeta(p, extra) {
   return `<article class="card pildora"><header class="fila"><strong class="grow">${esc(p.titulo)}</strong><span class="chip">${p.min} min</span></header><p>${esc(p.texto)}</p><div class="fila">${enlace(p)}${extra || ''}</div></article>`;
 }
 function vAprender() {
-  const s = S(); let h = '<h1>Aprender</h1>';
+  const s = S(); let h = '<h1>Aprender</h1>' + (F.pillRacha('aprender') ? '<div class="pills">' + F.pillRacha('aprender') + '</div>' : '');
   const fut = s.pildoras.filter(p => p.canal === 'futbol');
   if (fut.length) h += '<h2>⚽ Idea del míster</h2>' + tarjeta(fut[semanaIso() % fut.length], `<a class="btn peque" href="${URL_APP}" target="_blank" rel="noopener">App Entrenador</a>`);
   h += '<h2>Tengo un rato</h2><div class="pills">' + [2, 5, 10].map(m => `<button class="pill modo${cur.min === m ? ' on' : ''}" data-a="aprMin" data-m="${m}">${m} min</button>`).join('') + '</div>';
@@ -912,7 +948,7 @@ window.FAM_MODS.push({
     aprMin(d) { cur.min = parseInt(d.m, 10); elegir(); },
     aprCanal(d) { cur.canal = d.c; elegir(); },
     aprOtra() { elegir(); },
-    aprVisto(d) { const p = S().pildoras.find(x => x.id === num(d.id)); if (p) p.visto = true; elegir(); },
+    aprVisto(d) { const p = S().pildoras.find(x => x.id === num(d.id)); if (p) { p.visto = true; p.fecha_visto = hoyIso(); } elegir(); },
     buzonVisto(d) { const b = S().buzon.find(x => x.id === num(d.id)); if (b) b.visto = true; },
     buzonBorrar(d) { S().buzon = S().buzon.filter(x => x.id !== num(d.id)); },
   },
