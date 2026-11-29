@@ -105,6 +105,9 @@ body.cargado .fondo{background:radial-gradient(circle at 12% 12%,rgba(251,191,36
 .pildora p{margin:.4em 0 .8em;line-height:1.5}
 details>summary{cursor:pointer}
 
+.cir.fut{opacity:.35;border-style:dashed}
+.midia summary{cursor:pointer}.midia li{align-items:center;gap:10px}.midia .meta{font-size:.8rem;color:var(--suave)}
+
 </style>
 </head>
 <body>
@@ -217,6 +220,8 @@ function agendaSemana() {
 }
 
 // ---------- vistas ----------
+const ahoraMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const sinEmpezar = (e, fecha) => fecha === hoyIso() && minDe(e.hora) !== null && minDe(e.hora) > ahoraMin();
 const minDe = h => { if (!h) return null; const [a, b] = h.split(':').map(Number); return a * 60 + b; };
 function sesHecha(e, fecha) {
   if (S.registros['s' + e.id + '|' + fecha]) return true;
@@ -284,7 +289,7 @@ function filaSesion(e, fecha, prox, cargado) {
   }).join('') + '</ul>' : '';
   const dur = alt ? alt.duracion_min : e.duracion_min;
   const detalle = alt ? alt.detalle : e.detalle;
-  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}" data-k="s${e.id}"${prox ? ' open' : ''}><summary><button class="cir" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button><span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${pasos}<a class="ed" href="#sesion/${e.id}">editar</a></details>`;
+  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}" data-k="s${e.id}"${prox ? ' open' : ''}><summary><button class="cir${!ok && sinEmpezar(e, fecha) ? ' fut' : ''}" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button><span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${pasos}<a class="ed" href="#sesion/${e.id}">editar</a></details>`;
 }
 function cardManana(hoy, ahora) {
   if (ahora < 20 * 60) return '';
@@ -331,8 +336,13 @@ function vHoy() {
   const dias = S.ultima_copia ? Math.floor((Date.now() - new Date(S.ultima_copia).getTime()) / 864e5) : null;
   let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
   if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
-  h += '<div class="pills">' + pillRacha() + (ci ? `<button class="pill" data-a="checkinEditar">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ''}</button>` : '') +
-    `<button class="pill modo${cargado ? ' on' : ''}" data-a="toggleModo">Día cargado</button><a class="pill" href="#elegir">Elegir mi día</a>${botonDescanso()}</div>`;
+  h += '<div class="pills">' + pillRacha() + (ci ? `<span class="pill">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ''}</span>` : '') + '</div>';
+  h += `<details class="card midia" data-k="midia"><summary>⚙ Mi día</summary><ul class="lista">` +
+    `<li><button class="pill modo${cargado ? ' on' : ''}" data-a="toggleModo">Día cargado${cargado ? ' ✓' : ''}</button><span class="grow meta">Solo lo esencial hoy</span></li>` +
+    `<li><a class="pill" href="#elegir">Elegir mi día</a><span class="grow meta">Qué tareas entran hoy</span></li>` +
+    (botonDescanso() ? `<li>${botonDescanso()}<span class="grow meta">Sin perder la racha</span></li>` : '') +
+    (ci ? `<li><button class="pill" data-a="checkinEditar">Corregir energía</button><span class="grow meta">Me equivoqué al marcar</span></li>` : '') +
+    `</ul></details>`;
   if (!ci) h += `<div class="card checkin"><div class="fila"><span class="grow">¿Cómo vas?</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div><label class="interruptor"><input type="checkbox" id="nochemala"> Dormí mal</label></div>`;
   if (S.modo[hoy] === undefined) {
     const cierre = ses.find(e => e.cierre && !sesHecha(e, hoy));
@@ -658,11 +668,13 @@ function borrar(tipo, id) {
 }
 const ACCIONES = {
   toggleEj(d) {
+    const es = d.ses && sesion(num(d.ses)); if (es && sinEmpezar(es, hoyIso()) && !S.registros[d.id + '|' + hoyIso()]) { toast('Empieza a las ' + es.hora); return 'sin-guardar'; }
     const k = d.id + '|' + hoyIso(); if (S.registros[k]) delete S.registros[k]; else S.registros[k] = 1;
     if (!S.registros[k] && d.ses) delete S.registros['s' + d.ses + '|' + hoyIso()];
   },
   toggleSes(d) {
     const e = sesion(num(d.id)); if (!e) return; const hoy = hoyIso();
+    if (!sesHecha(e, hoy) && sinEmpezar(e, hoy)) { toast('Empieza a las ' + e.hora); return 'sin-guardar'; }
     if (sesHecha(e, hoy)) { delete S.registros['s' + e.id + '|' + hoy]; e.ejercicios.forEach(x => { delete S.registros[x.id + '|' + hoy]; }); }
     else {
       if (e.cierre) { const d = new Date(); S.horas[e.id + '|' + hoy] = pad(d.getHours()) + ':' + pad(d.getMinutes()); }
