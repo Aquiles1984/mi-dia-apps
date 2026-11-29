@@ -236,25 +236,30 @@ function diasActivos(solo) {
   S.tareas.forEach(t => t.completada && t.fecha_completado && d.add(t.fecha_completado));
   S.programas.forEach(p => p.pasos.forEach(x => x.completado && x.fecha_completado && d.add(x.fecha_completado)));
   Object.keys(S.registros).forEach(k => { const m = /\|(\d{4}-\d\d-\d\d)$/.exec(k); if (m) d.add(m[1]); });
-  Object.keys(S.checkins).forEach(f => d.add(f));
   Object.keys(S.repasadas || {}).forEach(f => { if (S.repasadas[f] > 0) d.add(f); });
-  Object.keys(S.agua || {}).forEach(f => { if (S.agua[f] > 0) d.add(f); });
   return d;
 }
 function racha(set) {
   const desc = S.descansos || {};
-  const hoy = new Date(); const activoHoy = set.has(iso(hoy)); let n = 0;
+  const hoy = new Date(); const activoHoy = set.has(iso(hoy)); let n = 0, perdon = null;
   for (let i = activoHoy ? 0 : 1; i < 1000; i++) {
     const f = iso(sumaDias(hoy, -i));
-    if (set.has(f)) n++; else if (desc[f]) continue; else break;
+    if (set.has(f)) { n++; continue; }
+    if (desc[f]) continue;
+    if (perdon === null || i - perdon >= 7) { perdon = i; continue; }
+    break;
   }
-  const seguidos = (a, b) => {
-    const dd = Math.round((fechaDe(b) - fechaDe(a)) / 864e5);
-    for (let k = 1; k < dd; k++) if (!desc[iso(sumaDias(fechaDe(a), k))]) return false;
-    return dd >= 1;
-  };
-  let mejor = 0, run = 0, prev = null;
-  [...set].sort().forEach(x => { run = prev && seguidos(prev, x) ? run + 1 : 1; mejor = Math.max(mejor, run); prev = x; });
+  const dia = x => Math.round(fechaDe(x) / 864e5);
+  let mejor = 0, run = 0, prev = null, perd = null;
+  [...set].sort().forEach(x => {
+    if (prev) {
+      const faltan = []; for (let k = dia(prev) + 1; k < dia(x); k++) if (!desc[iso(new Date(k * 864e5 + 12 * 36e5))]) faltan.push(k);
+      if (!faltan.length) run++;
+      else if (faltan.length === 1 && (perd === null || faltan[0] - perd >= 7)) { perd = faltan[0]; run++; }
+      else { run = 1; perd = null; }
+    } else run = 1;
+    mejor = Math.max(mejor, run); prev = x;
+  });
   return { n, mejor, hoy: activoHoy };
 }
 function botonDescanso() {
@@ -327,7 +332,6 @@ function vHoy() {
   if (cargado) { const vis = []; ses.forEach(e => { ((e.tipo === 'normal' || e.tipo === 'bonus') && !e.alt ? ocultas : vis).push(e); }); ses = vis; }
   const hechas = ses.filter(e => sesHecha(e, hoy)).length;
   const prox = ses.find(e => !sesHecha(e, hoy) && (minDe(e.hora) === null || minDe(e.hora) + (e.duracion_min || 0) >= ahora));
-  const minimos = ses.filter(e => e.minimo);
   const activo = id => !(objetivo(id) || {}).pausado;
   const tareas = cargado ? [] : S.tareas.filter(t => t.fecha && t.fecha <= hoy && activo(t.objetivo_id) && (!t.completada || t.fecha_completado === hoy));
   const pasos = cargado ? [] : S.programas.filter(p => p.en_hoy && activo(p.objetivo_id) && siguientePaso(p));
@@ -340,7 +344,7 @@ function vHoy() {
   h += `<details class="card midia" data-k="midia"><summary>⚙ Mi día</summary><ul class="lista">` +
     `<li><button class="pill modo${cargado ? ' on' : ''}" data-a="toggleModo">Día cargado${cargado ? ' ✓' : ''}</button><span class="grow meta">Solo lo esencial hoy</span></li>` +
     ((P.hoy || {}).elegir === false ? '' : `<li><a class="pill" href="#elegir">Elegir mi día</a><span class="grow meta">Qué tareas entran hoy</span></li>`) +
-    (botonDescanso() ? `<li>${botonDescanso()}<span class="grow meta">Sin perder la racha</span></li>` : '') +
+    (botonDescanso() ? `<li>${botonDescanso()}<span class="grow meta">Sin perder la racha (y 1 fallo por semana se perdona solo)</span></li>` : '') +
     (ci ? `<li><button class="pill" data-a="checkinEditar">Corregir energía</button><span class="grow meta">Me equivoqué al marcar</span></li>` : '') +
     `</ul></details>`;
   if (!ci) h += `<div class="card checkin"><div class="fila"><span class="grow">¿Cómo vas?</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div><label class="interruptor"><input type="checkbox" id="nochemala"> Dormí mal</label></div>`;
@@ -349,7 +353,6 @@ function vHoy() {
     const tarde = cierre && minDe(cierre.hora) !== null && ahora >= minDe(cierre.hora) + 30;
     if (tarde || (ci && (ci.energia === 1 || ci.noche))) h += `<div class="aviso fila"><span class="grow">${tarde ? 'Te has pasado de hora' : 'Poca energía'}: ¿día cargado?</span><button class="btn peque" data-a="setModo" data-m="cargado">Sí</button><button class="btn peque gris" data-a="setModo" data-m="normal">No</button></div>`;
   }
-  if (minimos.length) h += '<div class="pills">' + minimos.map(e => `<span class="pill${sesHecha(e, hoy) ? ' ok' : ''}">${sesHecha(e, hoy) ? '✓ ' : ''}${esc(e.etiq || e.titulo)}</span>`).join('') + '</div>';
   const metas = metasSemana();
   if (metas.length) h += '<div class="pills">' + metas.map(m => `<a class="pill meta${m.n >= m.meta ? ' ok' : ''}" href="#objetivo/${m.o.id}">${esc(m.o.etiq || m.o.titulo)} ${m.n}/${m.meta}</a>`).join('') + '</div>';
   if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
