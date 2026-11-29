@@ -141,7 +141,7 @@ const NAV = {
 // ---------- estado ----------
 function vacio() {
   const base = { version: 1, perfil: P.id, sig: 1, ultima_copia: null, objetivos: [], tareas: [], programas: [],
-                 planning: [], excepciones: [], registros: {}, prompts: [], notas: [], modo: {}, checkins: {}, manana: [[], [], [], [], [], [], []], agua: {}, horas: {}, senal_vista: {}, contexto: '' };
+                 planning: [], excepciones: [], registros: {}, prompts: [], notas: [], modo: {}, checkins: {}, manana: [[], [], [], [], [], [], []], agua: {}, horas: {}, senal_vista: {}, contexto: '', repasadas: {}, paquetes: [] };
   (window.FAM_MODS || []).forEach(m => Object.assign(base, JSON.parse(JSON.stringify(m.defaults || {}))));
   return base;
 }
@@ -281,7 +281,7 @@ function vHoy() {
   const activo = id => !(objetivo(id) || {}).pausado;
   const tareas = cargado ? [] : S.tareas.filter(t => t.fecha && t.fecha <= hoy && activo(t.objetivo_id) && (!t.completada || t.fecha_completado === hoy));
   const pasos = cargado ? [] : S.programas.filter(p => p.en_hoy && activo(p.objetivo_id) && siguientePaso(p));
-  const nTarj = !cargado && P.modulos.includes('repaso') ? tarjetasPendientes().length : 0;
+  const nTarj = !cargado && P.modulos.includes('repaso') ? Math.min(tarjetasPendientes().length, repasoRestante()) : 0;
   const vacioTodo = !S.objetivos.length && !S.planning.length;
   const dias = S.ultima_copia ? Math.floor((Date.now() - new Date(S.ultima_copia).getTime()) / 864e5) : null;
   let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
@@ -441,9 +441,11 @@ function vPrograma(id) {
 }
 
 let repasoVer = false;
+function repasoRestante() { return Math.max(0, (P.repaso_max || 15) - (S.repasadas[hoyIso()] || 0)); }
 function vRepaso(arg) {
-  const pid = arg ? num(arg) : null; const cola = tarjetasPendientes(pid);
+  const pid = arg ? num(arg) : null; const todas = tarjetasPendientes(pid); const cola = todas.slice(0, repasoRestante());
   let h = '<h1>🧠 Repaso</h1>';
+  if (!cola.length && todas.length) return h + `<p class="vacio">🎉 Hecho por hoy<br><span class="meta">Quedan ${todas.length} para otro día</span></p>`;
   if (!cola.length) {
     const prox = []; S.programas.forEach(p => p.tarjetas.forEach(c => prox.push(c.proxima))); prox.sort();
     return h + `<p class="vacio">🎉 Nada pendiente.${prox.length ? ' Próxima tarjeta: ' + fechaCorta(prox.find(x => x > hoyIso()) || prox[0]) + '.' : ''}</p>`;
@@ -483,6 +485,8 @@ function vAjustes() {
     <div class="fila"><button class="btn peque" data-a="compartir">Compartir copia</button>${P.plataforma === 'ios' ? '' : '<button class="btn peque gris" data-a="exportar">Descargar</button>'}<button class="btn peque gris" data-a="copiarTexto">Copiar como texto</button></div></section>
     <section class="card form"><h3>📥 Importar</h3><label>Archivo<input type="file" id="archivo" accept=".json,application/json"></label>
     <form data-f="importar"><label>O pega el texto<textarea name="texto" rows="3"></textarea></label><button class="btn peque">Importar</button></form></section>
+    <section class="card form"><h3>➕ Añadir contenido</h3><label>Archivo<input type="file" id="archivoPaquete" accept=".json,application/json"></label>
+    <form data-f="paquete"><label>O pega el texto<textarea name="texto" rows="3"></textarea></label><button class="btn peque">Añadir</button></form></section>
     <section class="card form"><p class="meta" id="almacen"></p>${P.plataforma === 'ios' ? '' : '<button class="btn peque gris" data-a="persistir">Proteger datos</button>'}
     <button class="btn peque peligro" data-a="borrarTodo">Borrar todo</button></section>`;
 }
@@ -500,7 +504,7 @@ function render(keepScroll) {
   const f = RUTAS[n] || vHoy;
   $('#vista').innerHTML = f(a, b);
   const nav = navLista().filter(k => k === 'mas' || (NAV[k] && P.modulos.includes(k)));
-  const pend = P.modulos.includes('repaso') ? tarjetasPendientes().length : 0;
+  const pend = P.modulos.includes('repaso') ? Math.min(tarjetasPendientes().length, repasoRestante()) : 0;
   const destino = NAV_DE[n] || n;
   const enMas = !nav.includes(destino) && destino !== 'hoy';
   $('#nav').innerHTML = nav.map(k => {
@@ -536,6 +540,18 @@ function importar(texto) {
   if (d.perfil && d.perfil !== P.id && !confirm('Esta copia es de "' + d.perfil + '", no de ' + P.nombre + '. ¿Importar igualmente?')) return;
   if ((S.objetivos.length || S.planning.length) && !confirm('Esto reemplaza lo que hay ahora en este móvil. ¿Seguir?')) return;
   S = Object.assign(vacio(), d); guardar(); toast('Copia importada'); location.hash = '#hoy'; render(false);
+}
+function importarPaquete(texto) {
+  let d; try { d = JSON.parse(texto); } catch (e) { return toast('El texto no es un paquete válido'); }
+  if (!d || !d.paquete || !d.paquete.id) return toast('No parece un paquete de contenido');
+  if ((S.paquetes || []).includes(d.paquete.id)) return toast('Este paquete ya estaba añadido');
+  let n = 0;
+  const objPorTitulo = t => { let o = S.objetivos.find(x => x.titulo === t); if (!o) { o = { id: nid(), titulo: t, etiq: t, descripcion: '', categoria: 'general', fecha_objetivo: null }; S.objetivos.push(o); } return o.id; };
+  (d.tareas || []).forEach(t => { S.tareas.push({ id: nid(), objetivo_id: objPorTitulo(t.objetivo || 'Tareas sueltas'), texto: t.texto, enlace: t.enlace || null, fecha: t.fecha || null, completada: false, fecha_completado: null }); n++; });
+  (d.sesiones || []).forEach(x => { S.planning.push({ id: nid(), objetivo_id: x.objetivo ? objPorTitulo(x.objetivo) : null, dia: x.dia, hora: x.hora || '', categoria: x.categoria || 'general', titulo: x.titulo, etiq: x.etiq || null, minimo: !!x.minimo, tipo: x.tipo || null, duracion_min: x.duracion_min || null, detalle: x.detalle || '', enlace: x.enlace || null, ejercicios: (x.pasos || []).map(t => ({ id: nid(), texto: t, enlace: null, duracion_seg: null })) }); n++; });
+  if (Array.isArray(S.pildoras)) (d.pildoras || []).forEach(x => { S.pildoras.push({ id: nid(), canal: x.canal, titulo: x.titulo, texto: x.texto, min: x.min || 3, enlace: x.enlace || null, visto: false }); n++; });
+  if (Array.isArray(d.manana) && d.manana.length === 7) S.manana = d.manana;
+  S.paquetes = (S.paquetes || []).concat(d.paquete.id); guardar(); toast('Añadido: ' + n + ' cosa(s)'); render(false);
 }
 function borrar(tipo, id) {
   if (!confirm('¿Eliminar? No se puede deshacer.')) return false;
@@ -588,7 +604,7 @@ const ACCIONES = {
   responder(d) {
     const r = tarjetaPorId(num(d.id)); if (!r) return; const ok = d.ok === '1';
     r.c.caja = ok ? Math.min(r.c.caja + 1, 5) : 1; r.c.proxima = iso(sumaDias(new Date(), DIAS_CAJA[r.c.caja]));
-    if (ok) r.c.aciertos++; else r.c.fallos++; repasoVer = false;
+    if (ok) r.c.aciertos++; else r.c.fallos++; repasoVer = false; S.repasadas[hoyIso()] = (S.repasadas[hoyIso()] || 0) + 1;
   },
   copiar(d) { const x = S.prompts.find(p => p.id === num(d.id)); if (x) copiarTexto(x.texto).then(ok => toast(ok ? 'Copiado' : 'No se pudo copiar')); return 'sin-guardar'; },
   exportar() { descargar(); toast('Copia descargada'); },
@@ -617,6 +633,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const b = e.target.closest('[data-a]');
   if (b && b.type === 'checkbox') { const r = ACCIONES[b.dataset.a](b.dataset, b); if (r !== false) { guardar(); render(true); } }
+  if (e.target.id === 'archivoPaquete' && e.target.files[0]) { const fr = new FileReader(); fr.onload = () => importarPaquete(fr.result); fr.readAsText(e.target.files[0]); }
   if (e.target.id === 'archivo' && e.target.files[0]) { const fr = new FileReader(); fr.onload = () => importar(fr.result); fr.readAsText(e.target.files[0]); }
 });
 document.addEventListener('input', e => {
@@ -658,6 +675,7 @@ const FORMS = {
     location.hash = '#formacion'; toast('Guardado'); return 'ir';
   },
   importar(f) { importar(val(f, 'texto')); return 'sin-guardar'; },
+  paquete(f) { importarPaquete(val(f, 'texto')); return 'sin-guardar'; },
   anadir(f) {
     let oid = num(val(f, 'objetivo_id'));
     if (!oid) { let o = S.objetivos.find(x => x.titulo === 'Tareas sueltas'); if (!o) { o = { id: nid(), titulo: 'Tareas sueltas', descripcion: '', categoria: 'general', fecha_objetivo: null }; S.objetivos.push(o); } oid = o.id; }
@@ -750,8 +768,8 @@ function menteCard() {
   h += ci ? `<div class="pills"><span class="pill">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ''}</span></div>` : '<p class="meta">Hoy: sin check-in</p>';
   if (Y.mente === 'completa') {
     if (sn.length) h += '<ul class="lista">' + sn.map(k => `<li>⚠️ <span class="grow">${esc(F.MSG_SENAL[k])}</span></li>`).join('') + '</ul>';
-    h += `<details><summary>Al acabar la jornada</summary><ul class="lista">${RITUAL.map(t => `<li><span class="grow">${esc(t)}</span></li>`).join('')}</ul></details>`;
-    h += '<p class="meta">Si lleva semanas así, habla con tu médico.</p>';
+    if (Y.ritual !== false) h += `<details><summary>Al acabar la jornada</summary><ul class="lista">${RITUAL.map(t => `<li><span class="grow">${esc(t)}</span></li>`).join('')}</ul></details>`;
+    if (Y.ritual !== false) h += '<p class="meta">Si lleva semanas así, habla con tu médico.</p>';
   }
   if (Y.ia_boton) h += '<div class="fila"><button class="btn peque" data-a="preguntar">Preguntar a Claude</button></div>';
   return h + '</section>';
