@@ -339,7 +339,7 @@ function vHoy() {
   h += '<div class="pills">' + pillRacha() + (ci ? `<span class="pill">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ''}</span>` : '') + '</div>';
   h += `<details class="card midia" data-k="midia"><summary>⚙ Mi día</summary><ul class="lista">` +
     `<li><button class="pill modo${cargado ? ' on' : ''}" data-a="toggleModo">Día cargado${cargado ? ' ✓' : ''}</button><span class="grow meta">Solo lo esencial hoy</span></li>` +
-    `<li><a class="pill" href="#elegir">Elegir mi día</a><span class="grow meta">Qué tareas entran hoy</span></li>` +
+    ((P.hoy || {}).elegir === false ? '' : `<li><a class="pill" href="#elegir">Elegir mi día</a><span class="grow meta">Qué tareas entran hoy</span></li>`) +
     (botonDescanso() ? `<li>${botonDescanso()}<span class="grow meta">Sin perder la racha</span></li>` : '') +
     (ci ? `<li><button class="pill" data-a="checkinEditar">Corregir energía</button><span class="grow meta">Me equivoqué al marcar</span></li>` : '') +
     `</ul></details>`;
@@ -353,7 +353,7 @@ function vHoy() {
   const metas = metasSemana();
   if (metas.length) h += '<div class="pills">' + metas.map(m => `<a class="pill meta${m.n >= m.meta ? ' ok' : ''}" href="#objetivo/${m.o.id}">${esc(m.o.etiq || m.o.titulo)} ${m.n}/${m.meta}</a>`).join('') + '</div>';
   if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
-  else if (dias === null || dias >= 7) h += '<a class="aviso" href="#ajustes">💾 Haz una copia de seguridad</a>';
+  else if ((dias === null || dias >= 7) && (P.hoy || {}).aviso_copia !== false) h += '<a class="aviso" href="#ajustes">💾 Haz una copia de seguridad</a>';
   if (nTarj) h += `<a class="aviso" href="#repaso">🧠 ${nTarj} tarjeta${nTarj > 1 ? 's' : ''}</a>`;
   h += avisoSenal(hoy);
   h += cardManana(hoy, ahora);
@@ -487,13 +487,14 @@ function vHistorial() {
   return '<h1>Historial</h1>' + resumen + Object.keys(por).sort().reverse().slice(0, 60).map(f => `<h2>${fechaCorta(f)}</h2><ul class="lista card">${por[f].map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('');
 }
 
+function copiaPendiente() { const u = S.ultima_copia; return !u || (Date.now() - new Date(u).getTime()) / 864e5 >= 7; }
 function vMas() {
   const nav = navLista();
   const todos = [['repaso', '🧠', 'Repaso'], ['formacion', '🤖', 'Formación'], ['compras', '🛒', 'Compras'], ['menus', '🍽️', 'Menús'], ['planning', '🗓️', 'Semana'], ['objetivos', '🎯', 'Metas']];
   const items = todos.filter(([k]) => P.modulos.includes(k) && !nav.includes(k));
   const pend = P.modulos.includes('repaso') ? tarjetasPendientes().length : 0;
   return '<h1>Más</h1><div class="grid-mas">' + items.concat([['historial', '📜', 'Historial'], ['manana', '🎒', 'Mañana listo'], ['ajustes', '⚙️', 'Ajustes']]).map(([k, ic, n]) =>
-    `<a class="card mas" href="#${k}">${ic}<span>${n}</span>${k === 'repaso' && pend ? `<b>${pend}</b>` : ''}</a>`).join('') + '</div>';
+    `<a class="card mas" href="#${k}">${ic}<span>${n}</span>${k === 'repaso' && pend ? `<b>${pend}</b>` : ''}${k === 'ajustes' && copiaPendiente() ? '<b>!</b>' : ''}</a>`).join('') + '</div>';
 }
 
 function vObjetivo(id) {
