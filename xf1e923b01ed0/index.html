@@ -113,12 +113,13 @@ details.pend{margin:10px 0}details.pend>summary{display:inline-block;list-style:
 .casafila{display:flex;gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--borde);color:var(--texto);font-size:.92rem}.casafila:first-of-type{border-top:0}.casafila b{min-width:52px}.casafila i{font-style:normal;color:var(--acento);font-weight:600}
 .edfila{display:flex;justify-content:flex-end;gap:18px}details.ses button.ed{background:none;border:0;font:inherit;font-size:.8rem;color:var(--suave);padding:2px 0 10px}
 .pie{margin-top:10px}.volver{display:inline-block;color:var(--suave);margin-top:8px}
+.ver{font-size:.6rem;font-weight:400;opacity:.45;margin-left:4px}
 
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Adrián</a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.31</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -131,7 +132,7 @@ details.pend{margin:10px 0}details.pend>summary{display:inline-block;list-style:
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina", "Whey", "Multivitamínico", "Omega-3"], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true}}; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina", "Whey", "Multivitamínico", "Omega-3"], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true}}; window.FAM_VER = "1.31"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -959,6 +960,9 @@ window.FAM = {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
     render(false);
+    // versión nueva publicada: se recarga sola al volver a la app (los datos están en el móvil y no se tocan)
+    const mirarVersion = () => { if (document.hidden || !/^https?:/.test(location.protocol)) return; fetch('version.txt', { cache: 'no-store' }).then(r => (r.ok ? r.text() : '')).then(v => { v = v.trim(); if (v && window.FAM_VER && v !== window.FAM_VER && !sessionStorage.getItem('fam_rec_' + v)) { sessionStorage.setItem('fam_rec_' + v, '1'); location.reload(); } }).catch(() => {}); };
+    document.addEventListener('visibilitychange', mirarVersion); setTimeout(mirarVersion, 3000);
   },
 };
 })();

@@ -107,12 +107,19 @@ details>summary{cursor:pointer}
 
 .cir.fut{opacity:.35;border-style:dashed}
 .midia summary{cursor:pointer}.midia li{align-items:center;gap:10px}.midia .meta{font-size:.8rem;color:var(--suave)}
+.grande{font-size:1.6rem;font-variant-numeric:tabular-nums}.pill.sup.on{background:rgba(52,211,153,.18);color:#6ee7b7;border-color:rgba(52,211,153,.35)}
+.estado{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}.estado .emo{font-size:1.4rem;background:rgba(255,255,255,.08);border:1px solid var(--borde);border-radius:12px;width:46px;height:40px}.estado .interruptor{margin:0 0 0 auto;display:flex;align-items:center;white-space:nowrap}.estado .grow{flex:0 0 auto}
+details.pend{margin:10px 0}details.pend>summary{display:inline-block;list-style:none;cursor:pointer;font-size:.85rem;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--suave);border:1px solid var(--borde)}details.pend>summary::-webkit-details-marker{display:none}details.pend .card{margin-top:8px}
+.casafila{display:flex;gap:10px;align-items:baseline;padding:9px 0;border-top:1px solid var(--borde);color:var(--texto);font-size:.92rem}.casafila:first-of-type{border-top:0}.casafila b{min-width:52px}.casafila i{font-style:normal;color:var(--acento);font-weight:600}
+.edfila{display:flex;justify-content:flex-end;gap:18px}details.ses button.ed{background:none;border:0;font:inherit;font-size:.8rem;color:var(--suave);padding:2px 0 10px}
+.pie{margin-top:10px}.volver{display:inline-block;color:var(--suave);margin-top:8px}
+.ver{font-size:.6rem;font-weight:400;opacity:.45;margin-left:4px}
 
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Nora</a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.31</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -125,7 +132,7 @@ details>summary{cursor:pointer}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": []}, "repaso_max": 15}; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": []}, "repaso_max": 15}; window.FAM_VER = "1.31"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -144,7 +151,7 @@ const NAV = {
 // ---------- estado ----------
 function vacio() {
   const base = { version: 1, perfil: P.id, sig: 1, ultima_copia: null, objetivos: [], tareas: [], programas: [],
-                 planning: [], excepciones: [], registros: {}, prompts: [], notas: [], modo: {}, checkins: {}, manana: [[], [], [], [], [], [], []], agua: {}, horas: {}, senal_vista: {}, contexto: '', repasadas: {}, paquetes: [], descansos: {} };
+                 planning: [], excepciones: [], registros: {}, prompts: [], notas: [], modo: {}, checkins: {}, manana: [[], [], [], [], [], [], []], agua: {}, horas: {}, senal_vista: {}, contexto: '', repasadas: {}, paquetes: [], descansos: {}, familia: null };
   (window.FAM_MODS || []).forEach(m => Object.assign(base, JSON.parse(JSON.stringify(m.defaults || {}))));
   return base;
 }
@@ -303,7 +310,7 @@ function filaSesion(e, fecha, prox, cargado) {
   }).join('') + '</ul>' : '';
   const dur = alt ? alt.duracion_min : e.duracion_min;
   const detalle = alt ? alt.detalle : e.detalle;
-  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}" data-k="s${e.id}"${prox ? ' open' : ''}><summary><button class="cir${!ok && sinEmpezar(e, fecha) ? ' fut' : ''}" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button><span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${pasos}<a class="ed" href="#sesion/${e.id}">editar</a></details>`;
+  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}" data-k="s${e.id}"${prox ? ' open' : ''}><summary><button class="cir${!ok && sinEmpezar(e, fecha) ? ' fut' : ''}" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button><span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${pasos}${AVISOS && e.hora ? `<div class="edfila"><button class="ed" data-a="icsSes" data-id="${e.id}">📅 recordar</button><a class="ed" href="#sesion/${e.id}">editar</a></div>` : `<a class="ed" href="#sesion/${e.id}">editar</a>`}</details>`;
 }
 function cardManana(hoy, ahora) {
   if (ahora < 20 * 60) return '';
@@ -333,7 +340,105 @@ function avisoSenal(hoy) {
   const txt = sn.length >= 2 ? 'Señal de desgaste: elige 1 cosa que quitar. Si dura, consulta al médico' : MSG_SENAL[sn[0]] + ': esta semana, 1 cosa menos';
   return `<div class="aviso fila"><a class="grow" href="#yo">${esc(txt)}</a><button class="mini" data-a="cerrarSenal">✕</button></div>`;
 }
+// ---------- Hoy v2 (perfil con hoy.v2) ----------
+const AVISOS = !!(P.hoy || {}).avisos;
+const avisosEstado = () => ('Notification' in window ? Notification.permission : 'no');
+function notificar(titulo, cuerpo, tag) {
+  if (avisosEstado() !== 'granted') return;
+  const o = { body: cuerpo || '', tag: tag || 'fam' };
+  const directo = () => { try { new Notification(titulo, o); } catch (e) {} };
+  if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(titulo, o)).catch(directo); else directo();
+}
+function ticAvisos() {   // avisa de los bloques de hoy al llegar su hora (solo con la app abierta o en segundo plano reciente)
+  if (!AVISOS || avisosEstado() !== 'granted') return;
+  const hoy = hoyIso(); const now = ahoraMin(); let v = {};
+  try { v = JSON.parse(localStorage.getItem(KEY + '_avisos') || '{}'); } catch (e) {}
+  if (v.f !== hoy) v = { f: hoy, ids: [] };
+  agendaSemana()[idxDia(new Date())].forEach(e => {
+    const m = minDe(e.hora); if (e.cancelada || m === null || v.ids.includes(e.id) || sesHecha(e, hoy)) return;
+    if (now >= m && now <= m + 10) { v.ids.push(e.id); notificar(e.hora + ' · ' + (e.etiq || e.titulo), e.duracion_min ? e.duracion_min + ' min' : '', 'ses' + e.id); }
+  });
+  try { localStorage.setItem(KEY + '_avisos', JSON.stringify(v)); } catch (e) {}
+}
+// calendario (.ics): es lo único que avisa con la app cerrada. Horas «flotantes» = hora local del móvil
+function icsEvento(uid, titulo, fecha, hora, dur, semanal) {
+  const f = fecha.replace(/-/g, ''); const m = minDe(hora); const fin = m + (dur || 10);
+  const hh = x => pad(Math.floor(x / 60) % 24) + pad(x % 60) + '00';
+  const limpio = String(titulo).replace(/[,;\\]/g, ' ');
+  return ['BEGIN:VEVENT', 'UID:' + uid + '@mi-dia-' + P.id, 'DTSTAMP:' + f + 'T000000Z', 'DTSTART:' + f + 'T' + hh(m), 'DTEND:' + f + 'T' + hh(Math.min(fin, 1439))]
+    .concat(semanal ? ['RRULE:FREQ=WEEKLY'] : [], ['SUMMARY:' + limpio, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + limpio, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']);
+}
+function icsDescargar(nombre, eventos) {
+  const txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mi dia//ES', 'CALSCALE:GREGORIAN'].concat(...eventos, ['END:VCALENDAR']).join('\r\n') + '\r\n';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar' }));
+  a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+}
+function cardAvisos() {
+  if (!AVISOS) return '';
+  const st = avisosEstado();
+  const boton = st === 'granted' ? '<button class="btn peque gris" data-a="avisosProbar">Probar aviso</button>'
+    : st === 'default' ? '<button class="btn peque" data-a="avisosPedir">Activar avisos</button>'
+      : `<span class="meta">${st === 'denied' ? 'Avisos bloqueados en los ajustes del navegador' : 'Este navegador no tiene avisos'}</span>`;
+  return `<details class="card" data-k="avisos"><summary>🔔 Avisos${st === 'granted' ? ' <span class="chip">activos</span>' : ''}</summary><div class="fila pie">${boton}<button class="btn peque gris" data-a="icsSemana">📅 Semana al calendario</button></div><p class="meta">Con la app cerrada solo avisa el calendario.</p></details>`;
+}
+function cardFamilia(idx) {
+  const f = S.familia; if (!f || !(f.personas || []).length) return '';
+  return '<section class="card casa"><h3>🏠 En casa hoy</h3>' + f.personas.map((p, i) => {
+    const l = (p.sesiones || []).filter(s => s.dia === idx && s.clave !== false).sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
+    return `<a class="casafila" href="#familia/${i}"><b>${esc(p.nombre)}</b><span class="grow">${l.length ? l.map(s => `<i>${esc(s.hora || '')}</i> ${esc(s.titulo)}`).join(' · ') : '<span class="meta">nada fijo</span>'}</span><span class="meta">›</span></a>`;
+  }).join('') + '</section>';
+}
+function vFamilia(i) {
+  const f = S.familia || {}; const p = (f.personas || [])[num(i)]; if (!p) return '<p class="vacio">Sin datos</p>';
+  const idx = idxDia(new Date());
+  let h = `<a class="volver" href="#hoy">‹ Hoy</a><h1>${esc(p.nombre)}</h1><p class="meta">Solo consulta · plan del ${esc(fechaCorta(f.actualizado) || '')}</p><div class="semana">`;
+  DIAS.forEach((d, k) => {
+    const l = (p.sesiones || []).filter(s => s.dia === k).sort((a, b) => (a.hora || '').localeCompare(b.hora || ''));
+    h += `<div class="dia${k === idx ? ' hoy' : ''}"><h4>${d}</h4>` + (l.length ? '<ul>' + l.map(s => `<li>${s.hora ? esc(s.hora) + ' · ' : ''}${esc(s.titulo)}${s.dur ? ` <span class="meta">${s.dur}′</span>` : ''}</li>`).join('') + '</ul>' : '<p class="meta">—</p>') + '</div>';
+  });
+  return h + '</div>';
+}
+function vHoy2() {
+  const hoy = hoyIso(); const idx = idxDia(new Date()); const ahora = ahoraMin();
+  const todas = agendaSemana()[idx].filter(e => !e.cancelada);
+  const ci = S.checkins[hoy]; const ligero = !!ci && (ci.energia === 1 || !!ci.noche);
+  // lo que cuenta hoy: todo menos los extras; en día ligero solo lo esencial y lo fijo
+  const opcional = e => e.tipo === 'bonus' || (ligero && e.tipo === 'normal');
+  const ses = todas.filter(e => !opcional(e)); const extras = todas.filter(opcional);
+  const hechas = ses.filter(e => sesHecha(e, hoy)).length;
+  const prox = ses.find(e => !sesHecha(e, hoy) && (minDe(e.hora) === null || minDe(e.hora) + (e.duracion_min || 0) >= ahora));
+  const activo = id => !(objetivo(id) || {}).pausado;
+  const tareas = S.tareas.filter(t => t.fecha && t.fecha <= hoy && activo(t.objetivo_id) && (!t.completada || t.fecha_completado === hoy));
+  const pend = tareas.filter(t => !t.completada && t.fecha < hoy); const deHoy = tareas.filter(t => !pend.includes(t));
+  const pasos = S.programas.filter(p => p.en_hoy && activo(p.objetivo_id) && siguientePaso(p));
+  const nTarj = P.modulos.includes('repaso') ? Math.min(tarjetasPendientes().length, repasoRestante()) : 0;
+  const vacioTodo = !S.objetivos.length && !S.planning.length;
+  const ENER = ['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'];
+  let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
+  if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
+  if (ci) h += `<div class="pills">${pillRacha()}<button class="pill modo" data-a="checkinEditar">${ENER[ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ''}</button>${ligero ? '<span class="pill">🌙 Día ligero</span>' : ''}</div>`;
+  else h += `<div class="estado"><span class="grow meta">¿Cómo vas?</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button><label class="interruptor"><input type="checkbox" id="nochemala"> ${(P.hoy || {}).dormi_bien ? 'Dormí bien' : 'Dormí mal'}</label></div>`;
+  if (pend.length) h += `<details class="pend" data-k="pend"><summary>Pendientes (${pend.length})</summary><ul class="lista card">${pend.map(t => `<li><span class="grow">${esc(t.texto)}</span><button class="chip" data-a="tareaHoy" data-id="${t.id}">Hoy</button><button class="chip" data-a="tareaManana" data-id="${t.id}">Mañana</button><button class="chip" data-a="tareaQuitar" data-id="${t.id}">Quitar</button></li>`).join('')}</ul></details>`;
+  if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
+  if (nTarj) h += `<a class="aviso" href="#repaso">🧠 ${nTarj} tarjeta${nTarj > 1 ? 's' : ''}</a>`;
+  h += avisoSenal(hoy) + cardManana(hoy, ahora);
+  if (ses.length) h += '<div class="sesiones">' + ses.map(e => filaSesion(e, hoy, e === prox, false)).join('') + '</div>';
+  if (deHoy.length || pasos.length) {
+    h += '<ul class="lista card">';
+    deHoy.forEach(t => { h += `<li class="${t.completada ? 'hecho' : ''}"><button class="check" data-a="toggleTarea" data-id="${t.id}">${t.completada ? '☑' : '☐'}</button><span class="grow">${esc(t.texto)}</span>${enlaceHtml(t.enlace)}${!t.completada ? `<button class="mini" data-a="tareaManana" data-id="${t.id}" aria-label="Para mañana">→</button>` : ''}</li>`; });
+    pasos.slice(0, MAX_PASOS_HOY).forEach(p => { const s = siguientePaso(p); h += `<li><button class="check" data-a="togglePaso" data-id="${s.id}">☐</button><span class="grow">${esc(s.titulo)}</span>${enlaceHtml(s.enlace)}<a class="meta" href="#programa/${p.id}">${esc(p.titulo)}</a></li>`; });
+    h += '</ul>';
+  }
+  if (extras.length) h += `<details class="pend" data-k="extras"><summary>${ligero ? 'Si te ves con fuerzas' : 'Opcional'} (${extras.length})</summary><div class="sesiones">${extras.map(e => filaSesion(e, hoy, false, false)).join('')}</div></details>`;
+  if (!ses.length && !deHoy.length && !pasos.length && !vacioTodo) h += '<p class="vacio">Nada para hoy</p>';
+  h += (window.FAM_MODS || []).map(m => (m.hoy ? m.hoy() : '')).join('');
+  h += cardFamilia(idx);
+  h += cardAvisos();
+  if (ACCIONES.preguntar) h += '<div class="fila pie centrar"><button class="btn peque gris" data-a="preguntar">Copiar mi día para Claude</button></div>';
+  return h;
+}
 function vHoy() {
+  if ((P.hoy || {}).v2) return vHoy2();
   const hoy = hoyIso(); const idx = idxDia(new Date()); const ahora = new Date().getHours() * 60 + new Date().getMinutes();
   const sem = agendaSemana(); let ses = sem[idx].filter(e => !e.cancelada);
   const sinCargado = (P.hoy || {}).cargado === false; const cargado = !sinCargado && S.modo[hoy] === 'cargado'; const ci = S.checkins[hoy];
@@ -604,7 +709,7 @@ const RUTAS = {
   hoy: vHoy, planning: vPlanning, sesion: vSesion, objetivos: vObjetivos, objetivo: vObjetivo, programa: vPrograma,
   repaso: vRepaso, formacion: vFormacion, prompt: vPrompt, ajustes: vAjustes, mas: vMas, manana: vManana, historial: vHistorial, elegir: vElegir,
 };
-const NAV_DE = { elegir: 'hoy', sesion: 'planning', objetivo: 'objetivos', programa: 'objetivos', prompt: 'formacion' };
+const NAV_DE = { familia: 'hoy', elegir: 'hoy', sesion: 'planning', objetivo: 'objetivos', programa: 'objetivos', prompt: 'formacion' };
 function navLista() { return P.nav || Object.keys(NAV).filter(k => P.modulos.includes(k)).concat(['mas']); }
 let abiertos = {};
 document.addEventListener('toggle', e => { const k = e.target && e.target.dataset && e.target.dataset.k; if (k) abiertos[k] = e.target.open; }, true);
@@ -655,6 +760,7 @@ function importar(texto) {
 function importarPaquete(texto) {
   let d; try { d = JSON.parse(texto); } catch (e) { return toast('El texto no es un paquete válido'); }
   if (!d || !d.paquete || !d.paquete.id) return toast('No parece un paquete de contenido');
+  if (d.familia && Array.isArray(d.familia.personas)) { S.familia = d.familia; guardar(); toast('Familia actualizada'); render(false); return; }
   if ((S.paquetes || []).includes(d.paquete.id)) return toast('Este paquete ya estaba añadido');
   let n = 0;
   const objPorTitulo = t => { let o = S.objetivos.find(x => x.titulo === t); if (!o) { o = { id: nid(), titulo: t, etiq: t, descripcion: '', categoria: 'general', fecha_objetivo: null }; S.objetivos.push(o); } return o.id; };
@@ -705,6 +811,17 @@ const ACCIONES = {
   toggleManana(d) { const k = 'm' + d.i + '|' + hoyIso(); if (S.registros[k]) delete S.registros[k]; else S.registros[k] = 1; },
   tareaHoy(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) t.fecha = hoyIso(); },
   tareaQuitar(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) t.fecha = null; },
+  tareaHoy(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) { t.fecha = hoyIso(); toast('Pasada a hoy'); } },
+  tareaQuitar(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) { t.fecha = null; toast('Quitada de Hoy: sigue en su meta'); } },
+  avisosPedir() { if ('Notification' in window) Notification.requestPermission().then(r => { toast(r === 'granted' ? 'Avisos activados' : 'Avisos no permitidos'); render(true); }); return 'sin-guardar'; },
+  avisosProbar() { notificar('Mi día', 'Así llegan los avisos', 'prueba'); toast('Aviso enviado'); return 'sin-guardar'; },
+  icsSes(d) { const e = sesion(num(d.id)); if (e && e.hora) { icsDescargar('recordatorio.ics', [icsEvento('s' + e.id + '-' + hoyIso(), e.etiq || e.titulo, hoyIso(), e.hora, e.duracion_min, false)]); toast('Ábrelo con el calendario'); } return 'sin-guardar'; },
+  icsSemana() {
+    const lunes = sumaDias(new Date(), -idxDia(new Date()));
+    const ev = S.planning.filter(e => !e.aparcada && e.hora && e.tipo !== 'bonus').map(e => icsEvento('s' + e.id, e.etiq || e.titulo, iso(sumaDias(lunes, e.dia)), e.hora, e.duracion_min, true));
+    if (!ev.length) { toast('No hay bloques con hora'); return 'sin-guardar'; }
+    icsDescargar('mi_semana.ics', ev); toast('Ábrelo con el calendario'); return 'sin-guardar';
+  },
   tareaManana(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) { t.fecha = iso(sumaDias(new Date(), 1)); toast('Para mañana'); } },
   progQuitar(d) { const p = programa(num(d.id)); if (p) { p.en_hoy = false; toast('Quitado de Hoy'); } },
   toggleDescanso() {
@@ -834,6 +951,8 @@ window.FAM = {
       Object.assign(FORMS, m.forms || {}); Object.assign(NAV, m.nav || {}); Object.assign(NAV_DE, m.navDe || {});
     });
     S = cargar();
+    RUTAS.familia = vFamilia;
+    if (AVISOS) { setInterval(ticAvisos, 30000); document.addEventListener('visibilitychange', ticAvisos); setTimeout(ticAvisos, 2000); }
     document.title = P.nombre + ' · Mi día';
     document.documentElement.style.setProperty('--acento', P.color);
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -841,6 +960,9 @@ window.FAM = {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
     render(false);
+    // versión nueva publicada: se recarga sola al volver a la app (los datos están en el móvil y no se tocan)
+    const mirarVersion = () => { if (document.hidden || !/^https?:/.test(location.protocol)) return; fetch('version.txt', { cache: 'no-store' }).then(r => (r.ok ? r.text() : '')).then(v => { v = v.trim(); if (v && window.FAM_VER && v !== window.FAM_VER && !sessionStorage.getItem('fam_rec_' + v)) { sessionStorage.setItem('fam_rec_' + v, '1'); location.reload(); } }).catch(() => {}); };
+    document.addEventListener('visibilitychange', mirarVersion); setTimeout(mirarVersion, 3000);
   },
 };
 })();
@@ -871,6 +993,18 @@ const CENAS = [
   ['v', 'Pasta con tomate y pollo: hidratos la noche antes del partido'],
 ];
 const LISTA_BASE = ['Yogur natural', 'Leche', 'Huevos', 'Queso fresco', 'Copos de avena', 'Pan integral', 'Plátanos', 'Manzanas', 'Frutos rojos congelados', 'Aguacates', 'Tomate', 'Nueces y almendras', 'Crema de cacahuete', 'Cacao puro', 'Pollo', 'Pescado', 'Arroz', 'Pasta integral', 'Verduras variadas', 'Atún'];
+// dieta 'proteica': pollo, pavo, arroz, pescado, huevos y quinoa; sin verduras ni legumbres
+const PROT = {
+  des: [['n', 'Tortilla de 3 huevos con pan tostado'], ['n', 'Avena con leche, whey y plátano'], ['n', 'Yogur griego con avena y plátano'], ['n', 'Tostadas con pavo y huevo'], ['n', 'Huevos revueltos con pavo y pan'],
+    ['r', 'Batido de whey con leche y plátano'], ['r', 'Yogur griego con avena'], ['p', 'Plátano y tostada con miel: poco y pronto, sin nada pesado']],
+  com: [['n', 'Pollo a la plancha con arroz'], ['n', 'Pavo a la plancha con quinoa'], ['n', 'Salmón al horno con arroz'], ['n', 'Merluza a la plancha con quinoa'], ['n', 'Arroz con pollo y huevo'], ['n', 'Atún con arroz y huevo duro']],
+  cen: [['n', 'Pescado blanco a la plancha con arroz'], ['n', 'Tortilla francesa de 3 huevos con pavo'], ['n', 'Pollo a la plancha con quinoa'], ['n', 'Salmón a la plancha con arroz'], ['n', 'Revuelto de huevos con atún'],
+    ['r', 'Sándwich de pavo y huevo'], ['r', 'Tortilla francesa con atún (5 min)'], ['v', 'Arroz con pollo: hidratos la noche antes del partido']],
+  lista: ['Pollo', 'Pavo', 'Huevos', 'Pescado blanco', 'Salmón', 'Atún al natural', 'Arroz', 'Quinoa', 'Copos de avena', 'Pan', 'Yogur griego', 'Leche', 'Plátanos', 'Whey', 'Creatina', 'Multivitamínico', 'Omega-3'],
+};
+const prot = Y.dieta === 'proteica';
+const L_DES = prot ? PROT.des : DESAYUNOS, L_COM = prot ? PROT.com : COMIDAS, L_CEN = prot ? PROT.cen : CENAS, L_LISTA = prot ? PROT.lista : LISTA_BASE;
+const SUPL = Y.suplementos || [];
 const MOVILIDAD = ['Cadera 90/90: 8 por lado', 'Gato-camello: 10', 'Zancada profunda con giro: 6 por lado', 'Hombros con toalla: 10', 'Respiración lenta: 3 minutos'];
 const RITUAL = ['Anoto las 3 prioridades de mañana', 'Cierro el ordenador', 'Respiro 3 veces antes de entrar en casa', 'Primeros 10 minutos sin móvil: saludo y pregunto a cada uno'];
 
@@ -911,9 +1045,9 @@ function aguaCard() {
 function comidaCard() {
   const idx = idxDia(new Date()); const cargado = S().modo[hoyIso()] === 'cargado';
   const partido = Y.dias_partido.includes(idx), vispera = Y.dias_partido.includes((idx + 1) % 7), entreno = Y.dias_entreno.includes(idx);
-  const filas = [['Desayuno', elige(DESAYUNOS, partido ? 'p' : cargado ? 'r' : 'n', 0)], ['Comida', elige(COMIDAS, 'n', 2)], ['Cena', elige(CENAS, vispera ? 'v' : cargado ? 'r' : 'n', 4)]];
-  return `<section class="card"><h3>🥗 Comida</h3><ul class="lista">${filas.map(([n, t]) => `<li><span class="meta">${n}</span><span class="grow">${esc(t)}</span></li>`).join('')}</ul>
-    ${entreno ? '<p class="meta">Día de entreno: fruta y yogur 1 h antes.</p>' : ''}
+  const filas = [['Desayuno', elige(L_DES, partido ? 'p' : cargado ? 'r' : 'n', 0)], ['Comida', elige(L_COM, 'n', 2)], ['Cena', elige(L_CEN, vispera ? 'v' : cargado ? 'r' : 'n', 4)]];
+  return `<section class="card"><h3>${prot ? '🍗' : '🥗'} Comida</h3><ul class="lista">${filas.map(([n, t]) => `<li><span class="meta">${n}</span><span class="grow">${esc(t)}</span></li>`).join('')}</ul>
+    ${entreno ? `<p class="meta">Día de entreno: ${prot ? 'plátano y yogur' : 'fruta y yogur'} 1 h antes.</p>` : ''}
     <div class="fila"><button class="btn peque gris" data-a="otraComida">↻ Otras</button><button class="btn peque gris" data-a="copiarLista">Copiar lista de la compra</button></div></section>`;
 }
 function cuerpoCard() {
@@ -925,18 +1059,74 @@ function cuerpoCard() {
     <details><summary>Movilidad 10 min</summary><ul class="lista">${MOVILIDAD.map(t => `<li><span class="grow">${esc(t)}</span></li>`).join('')}</ul></details>
     ${Y.dias_partido.length ? '<details><summary>Después del partido</summary><ul class="lista"><li>Estirar 5 minutos</li><li>Beber y comer con proteína</li><li>El lunes, sin fuerza intensa</li></ul></details>' : ''}</section>`;
 }
+// ---- suplementos: se marcan por día (S.suplementos[fecha] = [índices]); no cuentan para la racha ----
+function supleCard() {
+  if (!SUPL.length) return '';
+  const h = S().suplementos[hoyIso()] || [];
+  return `<section class="card"><h3>💊 Suplementos <span class="chip">${h.length}/${SUPL.length}</span></h3><div class="fila">${SUPL.map((t, i) => `<button class="pill modo sup${h.includes(i) ? ' on' : ''}" data-a="supTap" data-i="${i}">${h.includes(i) ? '✓ ' : ''}${esc(t)}</button>`).join('')}</div></section>`;
+}
+// ---- peso: un registro por día (S.peso[fecha] = kg) ----
+const kg = n => String(Math.round(n * 10) / 10).replace('.', ',');
+function pesoCard() {
+  if (!Y.peso_objetivo) return '';
+  const p = S().peso; const fechas = Object.keys(p).sort(); const ult = fechas[fechas.length - 1]; const obj = Y.peso_objetivo;
+  let h = '<section class="card"><h3>⚖️ Peso</h3>';
+  if (ult) {
+    const dif = Math.round((obj - p[ult]) * 10) / 10; const prim = fechas[0];
+    h += `<p><b class="grande">${kg(p[ult])} kg</b> <span class="meta">${ult === hoyIso() ? 'hoy' : F.fechaCorta(ult)}</span></p>`;
+    h += `<p class="meta">Objetivo ${kg(obj)} kg · ${dif === 0 ? 'conseguido' : (dif > 0 ? 'faltan ' : 'sobran ') + kg(Math.abs(dif)) + ' kg'}${prim !== ult ? ' · ' + (p[ult] - p[prim] >= 0 ? '+' : '−') + kg(Math.abs(p[ult] - p[prim])) + ' kg desde ' + F.fechaCorta(prim) : ''}</p>`;
+    if (fechas.length > 1) h += `<details data-k="pesos"><summary>Últimos registros</summary><ul class="lista">${fechas.slice(-8).reverse().map(f => `<li><span class="meta">${F.fechaCorta(f)}</span><span class="grow">${kg(p[f])} kg</span></li>`).join('')}</ul></details>`;
+  } else h += `<p class="meta">Objetivo ${kg(obj)} kg. Apunta tu peso de hoy.</p>`;
+  return h + `<form class="fila" data-f="peso"><input class="grow" name="kg" type="number" inputmode="decimal" step="0.1" min="30" max="200" placeholder="kg de hoy" required><button class="btn peque">Guardar</button></form></section>`;
+}
+// ---- temporizador de la rutina: vive fuera del estado guardado (clave propia), así no toca rachas ni copias ----
+const TMP_KEY = 'fam_tmp_' + F.P.id; const TMP = Y.temporizador || [];
+let tmp = null; try { tmp = JSON.parse(localStorage.getItem(TMP_KEY)); } catch (e) {}
+const tmpGuarda = () => { try { tmp ? localStorage.setItem(TMP_KEY, JSON.stringify(tmp)) : localStorage.removeItem(TMP_KEY); } catch (e) {} };
+const tmpResta = () => !tmp ? 0 : tmp.pausa != null ? tmp.pausa : Math.max(0, tmp.fin - Date.now());
+const mmss = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function tmpAviso() {
+  try { if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
+  try {
+    const A = window.AudioContext || window.webkitAudioContext; const c = new A();
+    [0, 0.45, 0.9].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.25, c.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t + 0.35); o.start(c.currentTime + t); o.stop(c.currentTime + t + 0.36); });
+  } catch (e) {}
+}
+function tmpCard() {
+  if (!TMP.length) return '';
+  if (!tmp) return `<section class="card"><div class="fila"><span class="grow" style="white-space:nowrap">⏱ Rutina</span>${TMP.map(m => `<button class="btn peque gris" data-a="tmpIni" data-n="${m}">${m} min</button>`).join('')}</div></section>`;
+  return `<section class="card"><div class="fila"><span class="grow">⏱ <b class="grande" id="tmpCuenta">${mmss(tmpResta())}</b> <span class="meta">de ${tmp.min} min</span></span><button class="btn peque gris" data-a="tmpPausa">${tmp.pausa != null ? 'Seguir' : 'Pausa'}</button><button class="btn peque gris" data-a="tmpFin">Parar</button></div></section>`;
+}
+let diaPintado = hoyIso();
+function tic() {
+  if (Y.dia_nuevo && hoyIso() !== diaPintado) { diaPintado = hoyIso(); F.render(true); }   // cambio de día con la app abierta: se repinta limpio
+  if (!tmp || tmp.pausa != null) return;
+  if (tmpResta() <= 0) { const m = tmp.min; tmp = null; tmpGuarda(); tmpAviso(); toast('⏱ ' + m + ' minutos: hecho'); F.render(true); return; }
+  const el = document.getElementById('tmpCuenta'); if (el) el.textContent = mmss(tmpResta());
+}
+if (TMP.length || Y.dia_nuevo) { setInterval(tic, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tic(); }); }
+
 function vYo() {
-  return '<h1>Yo</h1>' + menteCard() + (Y.agua === false ? '' : aguaCard()) + (Y.comida ? comidaCard() : '') + (Y.cuerpo ? cuerpoCard() : '');
+  return '<h1>Yo</h1>' + menteCard() + (Y.agua === false ? '' : aguaCard()) + (Y.comida ? comidaCard() : '') + supleCard() + pesoCard() + (Y.cuerpo ? cuerpoCard() : '');
 }
 
 window.FAM_MODS.push({
+  defaults: { suplementos: {}, peso: {} },
+  hoy: () => { const x = (tmpCard() + supleCard()).replace(/<\/section><section class="card">/, '').replace(/<h3>💊 Suplementos (<span class="chip">[^<]*<\/span>)<\/h3>/, '<p class="meta">💊 Suplementos $1</p>'); return x; },
+  forms: {
+    peso(f) { const v = parseFloat(String(F.val(f, 'kg')).replace(',', '.')); if (!(v >= 30 && v <= 200)) { toast('Peso no válido'); return 'sin-guardar'; } S().peso[hoyIso()] = Math.round(v * 10) / 10; toast('Peso guardado'); },
+  },
   nav: { yo: ['🧘', 'Yo'] },
   rutas: { yo: vYo },
   acciones: {
     aguaTap(d) { const h = hoyIso(); const n = parseInt(d.n, 10); const a = S().agua; a[h] = (a[h] || 0) === n ? n - 1 : n; },
+    supTap(d) { const h = hoyIso(); const i = parseInt(d.i, 10); const s = S().suplementos; const a = s[h] || []; s[h] = a.includes(i) ? a.filter(x => x !== i) : a.concat(i); if (!s[h].length) delete s[h]; },
+    tmpIni(d) { const m = parseInt(d.n, 10); tmp = { min: m, fin: Date.now() + m * 60000, pausa: null }; tmpGuarda(); return 'sin-guardar'; },
+    tmpPausa() { if (tmp) { if (tmp.pausa != null) { tmp.fin = Date.now() + tmp.pausa; tmp.pausa = null; } else tmp.pausa = tmpResta(); tmpGuarda(); } return 'sin-guardar'; },
+    tmpFin() { tmp = null; tmpGuarda(); return 'sin-guardar'; },
     toggleRitual(d) { const k = 'r' + d.i + '|' + hoyIso(); const g = S().registros; if (g[k]) delete g[k]; else g[k] = 1; },
     otraComida() { rot += 1; return 'sin-guardar'; },
-    copiarLista() { F.copiarTexto('Lista de la compra:\n' + LISTA_BASE.map(x => '- ' + x).join('\n')).then(ok => toast(ok ? 'Lista copiada' : 'No se pudo copiar')); return 'sin-guardar'; },
+    copiarLista() { F.copiarTexto('Lista de la compra:\n' + L_LISTA.map(x => '- ' + x).join('\n')).then(ok => toast(ok ? 'Lista copiada' : 'No se pudo copiar')); return 'sin-guardar'; },
     preguntar() {
       const hoy = hoyIso(); const idx = idxDia(new Date()); const ci = S().checkins[hoy];
       const ses = F.agendaSemana()[idx].filter(e => !e.cancelada); const hechas = ses.filter(e => F.sesHecha(e, hoy)).length;
