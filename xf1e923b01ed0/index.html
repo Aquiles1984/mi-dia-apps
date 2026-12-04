@@ -107,6 +107,7 @@ details>summary{cursor:pointer}
 
 .cir.fut{opacity:.35;border-style:dashed}
 .midia summary{cursor:pointer}.midia li{align-items:center;gap:10px}.midia .meta{font-size:.8rem;color:var(--suave)}
+.grande{font-size:1.6rem;font-variant-numeric:tabular-nums}.pill.sup.on{background:rgba(52,211,153,.18);color:#6ee7b7;border-color:rgba(52,211,153,.35)}
 
 </style>
 </head>
@@ -125,7 +126,7 @@ details>summary{cursor:pointer}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": true, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}}}; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": true, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina", "Whey", "Multivitamínico", "Omega-3"], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}}}; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -871,6 +872,18 @@ const CENAS = [
   ['v', 'Pasta con tomate y pollo: hidratos la noche antes del partido'],
 ];
 const LISTA_BASE = ['Yogur natural', 'Leche', 'Huevos', 'Queso fresco', 'Copos de avena', 'Pan integral', 'Plátanos', 'Manzanas', 'Frutos rojos congelados', 'Aguacates', 'Tomate', 'Nueces y almendras', 'Crema de cacahuete', 'Cacao puro', 'Pollo', 'Pescado', 'Arroz', 'Pasta integral', 'Verduras variadas', 'Atún'];
+// dieta 'proteica': pollo, pavo, arroz, pescado, huevos y quinoa; sin verduras ni legumbres
+const PROT = {
+  des: [['n', 'Tortilla de 3 huevos con pan tostado'], ['n', 'Avena con leche, whey y plátano'], ['n', 'Yogur griego con avena y plátano'], ['n', 'Tostadas con pavo y huevo'], ['n', 'Huevos revueltos con pavo y pan'],
+    ['r', 'Batido de whey con leche y plátano'], ['r', 'Yogur griego con avena'], ['p', 'Plátano y tostada con miel: poco y pronto, sin nada pesado']],
+  com: [['n', 'Pollo a la plancha con arroz'], ['n', 'Pavo a la plancha con quinoa'], ['n', 'Salmón al horno con arroz'], ['n', 'Merluza a la plancha con quinoa'], ['n', 'Arroz con pollo y huevo'], ['n', 'Atún con arroz y huevo duro']],
+  cen: [['n', 'Pescado blanco a la plancha con arroz'], ['n', 'Tortilla francesa de 3 huevos con pavo'], ['n', 'Pollo a la plancha con quinoa'], ['n', 'Salmón a la plancha con arroz'], ['n', 'Revuelto de huevos con atún'],
+    ['r', 'Sándwich de pavo y huevo'], ['r', 'Tortilla francesa con atún (5 min)'], ['v', 'Arroz con pollo: hidratos la noche antes del partido']],
+  lista: ['Pollo', 'Pavo', 'Huevos', 'Pescado blanco', 'Salmón', 'Atún al natural', 'Arroz', 'Quinoa', 'Copos de avena', 'Pan', 'Yogur griego', 'Leche', 'Plátanos', 'Whey', 'Creatina', 'Multivitamínico', 'Omega-3'],
+};
+const prot = Y.dieta === 'proteica';
+const L_DES = prot ? PROT.des : DESAYUNOS, L_COM = prot ? PROT.com : COMIDAS, L_CEN = prot ? PROT.cen : CENAS, L_LISTA = prot ? PROT.lista : LISTA_BASE;
+const SUPL = Y.suplementos || [];
 const MOVILIDAD = ['Cadera 90/90: 8 por lado', 'Gato-camello: 10', 'Zancada profunda con giro: 6 por lado', 'Hombros con toalla: 10', 'Respiración lenta: 3 minutos'];
 const RITUAL = ['Anoto las 3 prioridades de mañana', 'Cierro el ordenador', 'Respiro 3 veces antes de entrar en casa', 'Primeros 10 minutos sin móvil: saludo y pregunto a cada uno'];
 
@@ -911,9 +924,9 @@ function aguaCard() {
 function comidaCard() {
   const idx = idxDia(new Date()); const cargado = S().modo[hoyIso()] === 'cargado';
   const partido = Y.dias_partido.includes(idx), vispera = Y.dias_partido.includes((idx + 1) % 7), entreno = Y.dias_entreno.includes(idx);
-  const filas = [['Desayuno', elige(DESAYUNOS, partido ? 'p' : cargado ? 'r' : 'n', 0)], ['Comida', elige(COMIDAS, 'n', 2)], ['Cena', elige(CENAS, vispera ? 'v' : cargado ? 'r' : 'n', 4)]];
-  return `<section class="card"><h3>🥗 Comida</h3><ul class="lista">${filas.map(([n, t]) => `<li><span class="meta">${n}</span><span class="grow">${esc(t)}</span></li>`).join('')}</ul>
-    ${entreno ? '<p class="meta">Día de entreno: fruta y yogur 1 h antes.</p>' : ''}
+  const filas = [['Desayuno', elige(L_DES, partido ? 'p' : cargado ? 'r' : 'n', 0)], ['Comida', elige(L_COM, 'n', 2)], ['Cena', elige(L_CEN, vispera ? 'v' : cargado ? 'r' : 'n', 4)]];
+  return `<section class="card"><h3>${prot ? '🍗' : '🥗'} Comida</h3><ul class="lista">${filas.map(([n, t]) => `<li><span class="meta">${n}</span><span class="grow">${esc(t)}</span></li>`).join('')}</ul>
+    ${entreno ? `<p class="meta">Día de entreno: ${prot ? 'plátano y yogur' : 'fruta y yogur'} 1 h antes.</p>` : ''}
     <div class="fila"><button class="btn peque gris" data-a="otraComida">↻ Otras</button><button class="btn peque gris" data-a="copiarLista">Copiar lista de la compra</button></div></section>`;
 }
 function cuerpoCard() {
@@ -925,18 +938,74 @@ function cuerpoCard() {
     <details><summary>Movilidad 10 min</summary><ul class="lista">${MOVILIDAD.map(t => `<li><span class="grow">${esc(t)}</span></li>`).join('')}</ul></details>
     ${Y.dias_partido.length ? '<details><summary>Después del partido</summary><ul class="lista"><li>Estirar 5 minutos</li><li>Beber y comer con proteína</li><li>El lunes, sin fuerza intensa</li></ul></details>' : ''}</section>`;
 }
+// ---- suplementos: se marcan por día (S.suplementos[fecha] = [índices]); no cuentan para la racha ----
+function supleCard() {
+  if (!SUPL.length) return '';
+  const h = S().suplementos[hoyIso()] || [];
+  return `<section class="card"><h3>💊 Suplementos <span class="chip">${h.length}/${SUPL.length}</span></h3><div class="fila">${SUPL.map((t, i) => `<button class="pill modo sup${h.includes(i) ? ' on' : ''}" data-a="supTap" data-i="${i}">${h.includes(i) ? '✓ ' : ''}${esc(t)}</button>`).join('')}</div></section>`;
+}
+// ---- peso: un registro por día (S.peso[fecha] = kg) ----
+const kg = n => String(Math.round(n * 10) / 10).replace('.', ',');
+function pesoCard() {
+  if (!Y.peso_objetivo) return '';
+  const p = S().peso; const fechas = Object.keys(p).sort(); const ult = fechas[fechas.length - 1]; const obj = Y.peso_objetivo;
+  let h = '<section class="card"><h3>⚖️ Peso</h3>';
+  if (ult) {
+    const dif = Math.round((obj - p[ult]) * 10) / 10; const prim = fechas[0];
+    h += `<p><b class="grande">${kg(p[ult])} kg</b> <span class="meta">${ult === hoyIso() ? 'hoy' : F.fechaCorta(ult)}</span></p>`;
+    h += `<p class="meta">Objetivo ${kg(obj)} kg · ${dif === 0 ? 'conseguido' : (dif > 0 ? 'faltan ' : 'sobran ') + kg(Math.abs(dif)) + ' kg'}${prim !== ult ? ' · ' + (p[ult] - p[prim] >= 0 ? '+' : '−') + kg(Math.abs(p[ult] - p[prim])) + ' kg desde ' + F.fechaCorta(prim) : ''}</p>`;
+    if (fechas.length > 1) h += `<details data-k="pesos"><summary>Últimos registros</summary><ul class="lista">${fechas.slice(-8).reverse().map(f => `<li><span class="meta">${F.fechaCorta(f)}</span><span class="grow">${kg(p[f])} kg</span></li>`).join('')}</ul></details>`;
+  } else h += `<p class="meta">Objetivo ${kg(obj)} kg. Apunta tu peso de hoy.</p>`;
+  return h + `<form class="fila" data-f="peso"><input class="grow" name="kg" type="number" inputmode="decimal" step="0.1" min="30" max="200" placeholder="kg de hoy" required><button class="btn peque">Guardar</button></form></section>`;
+}
+// ---- temporizador de la rutina: vive fuera del estado guardado (clave propia), así no toca rachas ni copias ----
+const TMP_KEY = 'fam_tmp_' + F.P.id; const TMP = Y.temporizador || [];
+let tmp = null; try { tmp = JSON.parse(localStorage.getItem(TMP_KEY)); } catch (e) {}
+const tmpGuarda = () => { try { tmp ? localStorage.setItem(TMP_KEY, JSON.stringify(tmp)) : localStorage.removeItem(TMP_KEY); } catch (e) {} };
+const tmpResta = () => !tmp ? 0 : tmp.pausa != null ? tmp.pausa : Math.max(0, tmp.fin - Date.now());
+const mmss = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function tmpAviso() {
+  try { if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
+  try {
+    const A = window.AudioContext || window.webkitAudioContext; const c = new A();
+    [0, 0.45, 0.9].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.25, c.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t + 0.35); o.start(c.currentTime + t); o.stop(c.currentTime + t + 0.36); });
+  } catch (e) {}
+}
+function tmpCard() {
+  if (!TMP.length) return '';
+  if (!tmp) return `<section class="card"><div class="fila"><span class="grow">⏱ Temporizador</span>${TMP.map(m => `<button class="btn peque gris" data-a="tmpIni" data-n="${m}">${m} min</button>`).join('')}</div></section>`;
+  return `<section class="card"><div class="fila"><span class="grow">⏱ <b class="grande" id="tmpCuenta">${mmss(tmpResta())}</b> <span class="meta">de ${tmp.min} min</span></span><button class="btn peque gris" data-a="tmpPausa">${tmp.pausa != null ? 'Seguir' : 'Pausa'}</button><button class="btn peque gris" data-a="tmpFin">Parar</button></div></section>`;
+}
+let diaPintado = hoyIso();
+function tic() {
+  if (Y.dia_nuevo && hoyIso() !== diaPintado) { diaPintado = hoyIso(); F.render(true); }   // cambio de día con la app abierta: se repinta limpio
+  if (!tmp || tmp.pausa != null) return;
+  if (tmpResta() <= 0) { const m = tmp.min; tmp = null; tmpGuarda(); tmpAviso(); toast('⏱ ' + m + ' minutos: hecho'); F.render(true); return; }
+  const el = document.getElementById('tmpCuenta'); if (el) el.textContent = mmss(tmpResta());
+}
+if (TMP.length || Y.dia_nuevo) { setInterval(tic, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tic(); }); }
+
 function vYo() {
-  return '<h1>Yo</h1>' + menteCard() + (Y.agua === false ? '' : aguaCard()) + (Y.comida ? comidaCard() : '') + (Y.cuerpo ? cuerpoCard() : '');
+  return '<h1>Yo</h1>' + menteCard() + (Y.agua === false ? '' : aguaCard()) + (Y.comida ? comidaCard() : '') + supleCard() + pesoCard() + (Y.cuerpo ? cuerpoCard() : '');
 }
 
 window.FAM_MODS.push({
+  defaults: { suplementos: {}, peso: {} },
+  hoy: () => tmpCard() + supleCard(),
+  forms: {
+    peso(f) { const v = parseFloat(String(F.val(f, 'kg')).replace(',', '.')); if (!(v >= 30 && v <= 200)) { toast('Peso no válido'); return 'sin-guardar'; } S().peso[hoyIso()] = Math.round(v * 10) / 10; toast('Peso guardado'); },
+  },
   nav: { yo: ['🧘', 'Yo'] },
   rutas: { yo: vYo },
   acciones: {
     aguaTap(d) { const h = hoyIso(); const n = parseInt(d.n, 10); const a = S().agua; a[h] = (a[h] || 0) === n ? n - 1 : n; },
+    supTap(d) { const h = hoyIso(); const i = parseInt(d.i, 10); const s = S().suplementos; const a = s[h] || []; s[h] = a.includes(i) ? a.filter(x => x !== i) : a.concat(i); if (!s[h].length) delete s[h]; },
+    tmpIni(d) { const m = parseInt(d.n, 10); tmp = { min: m, fin: Date.now() + m * 60000, pausa: null }; tmpGuarda(); return 'sin-guardar'; },
+    tmpPausa() { if (tmp) { if (tmp.pausa != null) { tmp.fin = Date.now() + tmp.pausa; tmp.pausa = null; } else tmp.pausa = tmpResta(); tmpGuarda(); } return 'sin-guardar'; },
+    tmpFin() { tmp = null; tmpGuarda(); return 'sin-guardar'; },
     toggleRitual(d) { const k = 'r' + d.i + '|' + hoyIso(); const g = S().registros; if (g[k]) delete g[k]; else g[k] = 1; },
     otraComida() { rot += 1; return 'sin-guardar'; },
-    copiarLista() { F.copiarTexto('Lista de la compra:\n' + LISTA_BASE.map(x => '- ' + x).join('\n')).then(ok => toast(ok ? 'Lista copiada' : 'No se pudo copiar')); return 'sin-guardar'; },
+    copiarLista() { F.copiarTexto('Lista de la compra:\n' + L_LISTA.map(x => '- ' + x).join('\n')).then(ok => toast(ok ? 'Lista copiada' : 'No se pudo copiar')); return 'sin-guardar'; },
     preguntar() {
       const hoy = hoyIso(); const idx = idxDia(new Date()); const ci = S().checkins[hoy];
       const ses = F.agendaSemana()[idx].filter(e => !e.cancelada); const hechas = ses.filter(e => F.sesHecha(e, hoy)).length;
