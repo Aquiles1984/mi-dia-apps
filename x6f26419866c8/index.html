@@ -172,7 +172,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.75</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.76</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -185,7 +185,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5]}, "repaso_max": 15, "hoy": {"elegir": false, "cargado": false, "v2": true, "fab_arriba": true, "fijos_info": true}, "tema": "pizarra", "acento": "#f472b6", "plan_auto": "nora.json", "cole": {"asignaturas": ["Organización de la atención", "Destrezas sociales", "Características y necesidades", "Apoyo psicosocial", "Apoyo a la comunicación", "Apoyo domiciliario", "Atención sanitaria", "Atención higiénica", "Primeros auxilios", "Teleasistencia", "Inglés", "Otra"]}}; window.FAM_VER = "1.75"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5]}, "repaso_max": 15, "hoy": {"elegir": false, "cargado": false, "v2": true, "fab_arriba": true, "fijos_info": true}, "tema": "pizarra", "acento": "#f472b6", "plan_auto": "nora.json", "cole": {"asignaturas": ["Organización de la atención", "Destrezas sociales", "Características y necesidades", "Apoyo psicosocial", "Apoyo a la comunicación", "Apoyo domiciliario", "Atención sanitaria", "Atención higiénica", "Primeros auxilios", "Teleasistencia", "Inglés", "Otra"]}}; window.FAM_VER = "1.76"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -505,11 +505,20 @@ function vHoy2() {
   if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
   if (nTarj) h += `<a class="aviso" href="#repaso">🧠 ${nTarj} tarjeta${nTarj > 1 ? 's' : ''}</a>`;
   h += (window.FAM_MODS || []).map(m => (m.hoyArriba ? m.hoyArriba() : '')).join('');
-  h += avisoSenal(hoy) + cardManana(hoy, ahora);
-  if (ses.length) h += '<div class="sesiones">' + ses.map(e => filaSesion(e, hoy, e === prox, false)).join('') + '</div>';
-  if (deHoy.length || pasos.length) {
-    h += '<ul class="lista card">';
-    deHoy.forEach(t => { h += `<li class="${t.completada ? 'hecho' : ''}"><button class="check" data-a="toggleTarea" data-id="${t.id}">${t.completada ? '☑' : '☐'}</button><span class="grow">${esc(t.texto)}</span>${enlaceHtml(t.enlace)}${!t.completada ? `<button class="mini" data-a="tareaManana" data-id="${t.id}" aria-label="Para mañana">→</button><button class="mini" data-a="tareaQuitar" data-id="${t.id}" aria-label="Quitar de Hoy">✕</button>` : ''}</li>`; });
+  // perfil con hoy.hechas_plegadas: lo ya hecho (o ya pasado, si es informativo) baja a un desplegable «Hecho» y arriba queda solo lo que falta
+  const PLEG = !!(P.hoy || {}).hechas_plegadas;
+  const completo = html => { const m = />(\d+)\/(\d+)</.exec(html); return PLEG && !!m && m[1] === m[2] && m[2] !== '0'; };
+  const pasada = e => (soloInfo(e) ? minDe(e.hora) !== null && minDe(e.hora) + (e.duracion_min || 0) < ahora : sesHecha(e, hoy));
+  const sesOk = PLEG ? ses.filter(pasada) : []; const sesVis = PLEG ? ses.filter(e => !pasada(e)) : ses;
+  const tarOk = PLEG ? deHoy.filter(t => t.completada) : []; const tarVis = PLEG ? deHoy.filter(t => !t.completada) : deHoy;
+  let hechoExtra = '';
+  const man = cardManana(hoy, ahora);
+  h += avisoSenal(hoy); if (completo(man)) hechoExtra += man; else h += man;
+  if (sesVis.length) h += '<div class="sesiones">' + sesVis.map(e => filaSesion(e, hoy, e === prox, false)).join('') + '</div>';
+  else if (PLEG && ses.length && !tarVis.length) h += '<p class="vacio">Todo lo de hoy está hecho ✓</p>';
+  const filaT = t => `<li class="${t.completada ? 'hecho' : ''}"><button class="check" data-a="toggleTarea" data-id="${t.id}">${t.completada ? '☑' : '☐'}</button><span class="grow">${esc(t.texto)}</span>${enlaceHtml(t.enlace)}${!t.completada ? `<button class="mini" data-a="tareaManana" data-id="${t.id}" aria-label="Para mañana">→</button><button class="mini" data-a="tareaQuitar" data-id="${t.id}" aria-label="Quitar de Hoy">✕</button>` : ''}</li>`;
+  if (tarVis.length || pasos.length) {
+    h += '<ul class="lista card">' + tarVis.map(filaT).join('');
     pasos.slice(0, MAX_PASOS_HOY).forEach(p => { const s = siguientePaso(p); h += `<li><button class="check" data-a="togglePaso" data-id="${s.id}">☐</button><span class="grow">${esc(s.titulo)}</span>${enlaceHtml(s.enlace)}<a class="meta" href="#programa/${p.id}">${esc(p.titulo)}</a></li>`; });
     h += '</ul>';
   }
@@ -517,11 +526,13 @@ function vHoy2() {
   if ((P.hoy || {}).pendientes) {   // lo apuntado con el «+» sin fecha o para otro día: a la vista, plegado
     const su = S.objetivos.find(o => o.titulo === 'Tareas sueltas');
     const pen = su ? S.tareas.filter(t => t.objetivo_id === su.id && !t.completada && (!t.fecha || t.fecha > hoy)).sort((a, b) => (a.fecha || '9').localeCompare(b.fecha || '9')) : [];
-    if (pen.length) h += `<details class="card" data-k="pendientes"><summary>📝 Pendientes <span class="chip">${pen.length}</span></summary><ul class="lista">` + pen.map(t =>
+    h += `<details class="card" data-k="pendientes"><summary>📝 Pendientes${pen.length ? ` <span class="chip">${pen.length}</span>` : ''}</summary><form class="fila" data-f="anadir"><input class="grow" name="texto" placeholder="Apuntar algo para no olvidarlo" required autocomplete="off"><button class="btn peque">＋</button></form><ul class="lista">` + pen.map(t =>
       `<li><button class="check" data-a="toggleTarea" data-id="${t.id}">☐</button><span class="grow">${esc(t.texto)}</span>${t.fecha ? `<span class="chip">${fechaCorta(t.fecha)}</span>` : ''}<button class="mini" data-a="tareaHoy" data-id="${t.id}">hoy</button><button class="mini" data-a="borrar" data-tipo="tarea" data-id="${t.id}">🗑️</button></li>`).join('') + '</ul></details>';
   }
   if (!ses.length && !deHoy.length && !pasos.length && !vacioTodo) h += '<p class="vacio">Nada para hoy</p>';
-  h += (window.FAM_MODS || []).map(m => (m.hoy ? m.hoy() : '')).join('');
+  (window.FAM_MODS || []).forEach(m => { const x = m.hoy ? m.hoy() : ''; if (completo(x)) hechoExtra += x; else h += x; });
+  const nOk = sesOk.length + tarOk.length + (hechoExtra ? (hechoExtra.match(/<details/g) || []).length : 0);
+  if (nOk) h += `<details class="pend" data-k="hechas"><summary>✓ Hecho (${nOk})</summary>${sesOk.length ? '<div class="sesiones">' + sesOk.map(e => filaSesion(e, hoy, false, false)).join('') + '</div>' : ''}${tarOk.length ? '<ul class="lista card">' + tarOk.map(filaT).join('') + '</ul>' : ''}${hechoExtra}</details>`;
   h += cardAvisos();
   const enl = (P.enlaces || []).map(([t, u]) => `<a class="btn peque gris" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
   if (enl || ACCIONES.preguntar) h += `<div class="fila pie centrar">${enl}${ACCIONES.preguntar ? '<button class="btn peque gris" data-a="preguntar">Copiar mi día para Claude</button>' : ''}</div>`;
