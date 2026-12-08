@@ -114,12 +114,31 @@ details.pend{margin:10px 0}details.pend>summary{display:inline-block;list-style:
 .edfila{display:flex;justify-content:flex-end;gap:18px}details.ses button.ed{background:none;border:0;font:inherit;font-size:.8rem;color:var(--suave);padding:2px 0 10px}
 .pie{margin-top:10px}.volver{display:inline-block;color:var(--suave);margin-top:8px}
 .ver{font-size:.6rem;font-weight:400;opacity:.45;margin-left:4px}
+/* ---- tema «pizarra» (perfil con tema: pizarra): azul pizarra, acentos naranja / verde / morado ---- */
+body.t-pizarra{--fondo:#2b3448;--tarjeta:#1e2536;--borde:#3a4662;--suave:#9ba7c6;--texto:#f4f6fc;background:var(--fondo)}
+.t-pizarra .fondo{display:none}
+.t-pizarra .top{background:#191f30;flex-wrap:wrap;padding:12px 16px 0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.t-pizarra .marca{font-size:1.55rem;flex:1}
+.t-pizarra #puntos{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;margin-bottom:10px}.t-pizarra #puntos small{font-size:.62rem;color:var(--suave)}.t-pizarra #puntos b{font-size:1.15rem}
+.t-pizarra #tira{flex:0 0 calc(100% + 32px);margin:0 -16px;text-align:center;font-size:.82rem;padding:6px 0;background:#222a3d;border-top:1px solid var(--borde);color:var(--texto)}
+.t-pizarra .fab{position:fixed;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));width:58px;height:58px;font-size:1.9rem;box-shadow:0 8px 22px rgba(0,0,0,.45);z-index:11}
+.t-pizarra .nav{background:#191f30;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:22px 22px 0 0;padding-top:10px}
+.t-pizarra .nav a{filter:grayscale(1);opacity:.6}.t-pizarra .nav a.act{filter:none;opacity:1}.t-pizarra .nav a.act span{color:var(--acento)}
+.t-pizarra .card,.t-pizarra details.ses{border-radius:22px;border-color:var(--borde);background:var(--tarjeta)}
+.t-pizarra details.ses.prox{background:#27304a;border-color:var(--acento)}
+.t-pizarra details.ses .h{color:#34d399}.t-pizarra .casafila i{color:#34d399}.t-pizarra .prog{color:#34d399}
+.t-pizarra .barra i{background:linear-gradient(90deg,#ff5a26,#ff8a3d)}
+.t-pizarra .aviso{background:#27304a}.t-pizarra .toast{background:#191f30}
+.t-pizarra .hoyhead h1{font-size:1.5rem}
+.fichas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.ficha{border-radius:22px;padding:16px 8px;text-align:center;color:#fff;display:flex;flex-direction:column;gap:6px}.ficha span{font-size:.82rem;opacity:.9}.ficha b{font-size:1.7rem;font-weight:500}
+.ficha.f1{background:linear-gradient(180deg,#ff4f1f,#ff7a4d)}.ficha.f2{background:#3b2a78}.ficha.f3{background:#2c7a66}
+body.t-pizarra{padding-bottom:170px}
 
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.31</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.34</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -132,7 +151,7 @@ details.pend{margin:10px 0}details.pend>summary{display:inline-block;list-style:
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.31"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.34"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -301,6 +320,11 @@ function metasSemana() {
     return { o, n, meta: o.meta_semanal };
   });
 }
+function semanaPct() {
+  let t = 0, h = 0;
+  agendaSemana().forEach(l => l.forEach(e => { if (e.cancelada || e.tipo === 'bonus') return; t++; if (sesHecha(e, e.fecha)) h++; }));
+  return t ? Math.round(100 * h / t) : 0;
+}
 function filaSesion(e, fecha, prox, cargado) {
   const ok = sesHecha(e, fecha);
   const alt = cargado && e.alt ? e.alt : null;
@@ -432,7 +456,6 @@ function vHoy2() {
   if (extras.length) h += `<details class="pend" data-k="extras"><summary>${ligero ? 'Si te ves con fuerzas' : 'Opcional'} (${extras.length})</summary><div class="sesiones">${extras.map(e => filaSesion(e, hoy, false, false)).join('')}</div></details>`;
   if (!ses.length && !deHoy.length && !pasos.length && !vacioTodo) h += '<p class="vacio">Nada para hoy</p>';
   h += (window.FAM_MODS || []).map(m => (m.hoy ? m.hoy() : '')).join('');
-  h += cardFamilia(idx);
   h += cardAvisos();
   if (ACCIONES.preguntar) h += '<div class="fila pie centrar"><button class="btn peque gris" data-a="preguntar">Copiar mi día para Claude</button></div>';
   return h;
@@ -729,6 +752,15 @@ function render(keepScroll) {
     const badge = pend && (k === 'repaso' || (k === 'mas' && !nav.includes('repaso')));
     return `<a href="#${k}" class="${act ? 'act' : ''}">${ic}${badge ? `<b>${pend}</b>` : ''}<span>${nom}</span></a>`;
   }).join('');
+  if (P.tema) {
+    const top = $('header.top'); const rc = racha(diasActivos()).n;
+    const titulo = n === 'hoy' || !RUTAS[n] ? 'Hoy' : (NAV[destino] ? NAV[destino][1] : 'Más');
+    $('.marca').innerHTML = esc(titulo) + ' <small class="ver">v' + esc(window.FAM_VER || '') + '</small>';
+    let p = $('#puntos'); if (!p) { p = document.createElement('span'); p.id = 'puntos'; top.insertBefore(p, $('.fab')); }
+    p.innerHTML = '<small>Racha</small><b>🔥 ' + rc + '</b>';
+    let t = $('#tira'); if (!t) { t = document.createElement('div'); t.id = 'tira'; top.appendChild(t); }
+    t.textContent = 'Semana completada ' + semanaPct() + '%';
+  }
   if (n === 'ajustes') {
     const el = $('#almacen');
     if (el && navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { el.textContent = 'Usado: ' + Math.round(e.usage / 1024) + ' KB'; });
@@ -944,7 +976,7 @@ function abrirAnadir() {
 // ---------- API para módulos y arranque ----------
 window.FAM = {
   get S() { return S; }, P, nid, esc, opts, iso, hoyIso, sumaDias, fechaCorta, fechaDe, idxDia, toast, num, val, guardar, render,
-  ACCIONES, FORMS, RUTAS, pillRacha, racha, diasActivos, enlaceHtml, objetivo, DIAS, copiarTexto, senales, sesHecha, minDe, agendaSemana, metasSemana, MSG_SENAL,
+  ACCIONES, FORMS, RUTAS, semanaPct, pillRacha, racha, diasActivos, enlaceHtml, objetivo, DIAS, copiarTexto, senales, sesHecha, minDe, agendaSemana, metasSemana, MSG_SENAL,
   iniciar() {
     (window.FAM_MODS || []).forEach(m => {
       Object.assign(RUTAS, m.rutas || {}); Object.assign(ACCIONES, m.acciones || {});
@@ -954,7 +986,8 @@ window.FAM = {
     RUTAS.familia = vFamilia;
     if (AVISOS) { setInterval(ticAvisos, 30000); document.addEventListener('visibilitychange', ticAvisos); setTimeout(ticAvisos, 2000); }
     document.title = P.nombre + ' · Mi día';
-    document.documentElement.style.setProperty('--acento', P.color);
+    document.documentElement.style.setProperty('--acento', P.acento || P.color);
+    if (P.tema) document.body.classList.add('t-' + P.tema);
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -1381,7 +1414,12 @@ function tic() {
 if (TMP.length || Y.dia_nuevo) { setInterval(tic, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tic(); }); }
 
 function vYo() {
-  return '<h1>Yo</h1>' + menteCard() + (Y.agua === false ? '' : aguaCard()) + (Y.comida ? comidaCard() : '') + supleCard() + pesoCard() + (Y.cuerpo ? cuerpoCard() : '');
+  let fichas = '';
+  if (F.P.tema) {
+    const fp = Object.keys(S().peso).sort(); const up = fp.length ? S().peso[fp[fp.length - 1]] : null;
+    fichas = `<div class="fichas"><div class="ficha f1"><span>Semana</span><b>${F.semanaPct()}%</b></div><div class="ficha f2"><span>Racha</span><b>${F.racha(F.diasActivos()).n}</b></div><div class="ficha f3"><span>Peso${Y.peso_objetivo ? ' → ' + Y.peso_objetivo : ''}</span><b>${up == null ? '–' : kg(up)}</b></div></div>`;
+  }
+  return (F.P.tema ? '' : '<h1>Yo</h1>') + fichas + menteCard() + (Y.agua === false ? '' : aguaCard()) + (Y.comida ? comidaCard() : '') + supleCard() + pesoCard() + (Y.cuerpo ? cuerpoCard() : '');
 }
 
 window.FAM_MODS.push({
