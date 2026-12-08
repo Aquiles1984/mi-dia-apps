@@ -141,7 +141,7 @@ details.pend .lista li>.grow{flex:0 0 100%}
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.46</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.47</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -154,7 +154,7 @@ details.pend .lista li>.grow{flex:0 0 100%}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.46"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.47"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -436,7 +436,7 @@ function vHoy2() {
   const prox = ses.find(e => !sesHecha(e, hoy) && (minDe(e.hora) === null || minDe(e.hora) + (e.duracion_min || 0) >= ahora));
   const activo = id => !(objetivo(id) || {}).pausado;
   const tareas = S.tareas.filter(t => t.fecha && t.fecha <= hoy && activo(t.objetivo_id) && (!t.completada || t.fecha_completado === hoy));
-  const pend = tareas.filter(t => !t.completada && t.fecha < hoy); const deHoy = tareas.filter(t => !pend.includes(t));
+  const deHoy = tareas;
   const pasos = S.programas.filter(p => p.en_hoy && activo(p.objetivo_id) && siguientePaso(p));
   const nTarj = P.modulos.includes('repaso') ? Math.min(tarjetasPendientes().length, repasoRestante()) : 0;
   const vacioTodo = !S.objetivos.length && !S.planning.length;
@@ -445,7 +445,6 @@ function vHoy2() {
   if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
   if (ci) h += `<div class="pills">${pillRacha()}<button class="pill modo" data-a="checkinEditar">${ENER[ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ''}</button>${ligero ? '<span class="pill">🌙 Día ligero</span>' : ''}</div>`;
   else h += `<div class="estado"><span class="grow meta">¿Cómo vas?</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button><label class="interruptor"><input type="checkbox" id="nochemala"> ${(P.hoy || {}).dormi_bien ? 'Dormí bien' : 'Dormí mal'}</label></div>`;
-  if (pend.length) h += `<details class="pend" data-k="pend"><summary>Pendientes (${pend.length})</summary><ul class="lista card">${pend.map(t => `<li><span class="grow">${esc(t.texto)}${objetivo(t.objetivo_id) ? `<br><span class="meta">${esc(objetivo(t.objetivo_id).titulo)} · desde ${esc(fechaCorta(t.fecha))}</span>` : ''}</span><button class="chip" data-a="tareaHoy" data-id="${t.id}">Hoy</button><button class="chip" data-a="tareaManana" data-id="${t.id}">Mañana</button><button class="chip" data-a="tareaQuitar" data-id="${t.id}">Quitar</button></li>`).join('')}</ul></details>`;
   if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
   if (nTarj) h += `<a class="aviso" href="#repaso">🧠 ${nTarj} tarjeta${nTarj > 1 ? 's' : ''}</a>`;
   h += (window.FAM_MODS || []).map(m => (m.hoyArriba ? m.hoyArriba() : '')).join('');
@@ -453,7 +452,7 @@ function vHoy2() {
   if (ses.length) h += '<div class="sesiones">' + ses.map(e => filaSesion(e, hoy, e === prox, false)).join('') + '</div>';
   if (deHoy.length || pasos.length) {
     h += '<ul class="lista card">';
-    deHoy.forEach(t => { h += `<li class="${t.completada ? 'hecho' : ''}"><button class="check" data-a="toggleTarea" data-id="${t.id}">${t.completada ? '☑' : '☐'}</button><span class="grow">${esc(t.texto)}</span>${enlaceHtml(t.enlace)}${!t.completada ? `<button class="mini" data-a="tareaManana" data-id="${t.id}" aria-label="Para mañana">→</button>` : ''}</li>`; });
+    deHoy.forEach(t => { h += `<li class="${t.completada ? 'hecho' : ''}"><button class="check" data-a="toggleTarea" data-id="${t.id}">${t.completada ? '☑' : '☐'}</button><span class="grow">${esc(t.texto)}</span>${enlaceHtml(t.enlace)}${!t.completada ? `<button class="mini" data-a="tareaManana" data-id="${t.id}" aria-label="Para mañana">→</button><button class="mini" data-a="tareaQuitar" data-id="${t.id}" aria-label="Quitar de Hoy">✕</button>` : ''}</li>`; });
     pasos.slice(0, MAX_PASOS_HOY).forEach(p => { const s = siguientePaso(p); h += `<li><button class="check" data-a="togglePaso" data-id="${s.id}">☐</button><span class="grow">${esc(s.titulo)}</span>${enlaceHtml(s.enlace)}<a class="meta" href="#programa/${p.id}">${esc(p.titulo)}</a></li>`; });
     h += '</ul>';
   }
@@ -801,7 +800,7 @@ const huella = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h <
 function aplicarPlan(pl) {
   if (!pl || pl.version !== 1 || !Array.isArray(pl.planning) || !Array.isArray(pl.objetivos)) return false;
   const H = S.plan_h || {}; const N = {}; let cambios = 0;
-  const MIO = { objetivos: ['pausado'], planning: [], programas: ['en_hoy'], tareas: ['completada', 'fecha_completado', 'fecha'], pildoras: ['visto', 'fecha_visto'] };
+  const MIO = { objetivos: ['pausado'], planning: [], programas: ['en_hoy'], tareas: ['completada', 'fecha_completado'], pildoras: ['visto', 'fecha_visto'] };
   Object.keys(MIO).forEach(col => {
     if (!Array.isArray(pl[col])) return;
     if (!Array.isArray(S[col])) S[col] = [];
