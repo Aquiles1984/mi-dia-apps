@@ -156,7 +156,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.60</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.61</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -169,7 +169,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.60"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.61"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -1530,7 +1530,7 @@ function vYo() {
   if (!F.P.tema) return '<h1>Yo</h1>' + menteCard() + (Y.agua === false ? '' : aguaCard()) + (Y.comida ? comidaCard() : '') + supleCard() + pesoCard() + (Y.cuerpo ? cuerpoCard() : '');
   // con tema: cada tarjeta es un desplegable, cerrado al entrar
   const plegar = (html, k) => String(html || '').replace(/^<section class="card([^"]*)"><h3>([\s\S]*?)<\/h3>/, `<details class="card$1" data-k="${k}"><summary>$2</summary>`).replace(/<\/section>$/, '</details>');
-  return fichas + plegar(menteCard(), 'yoMente') + (Y.agua === false ? '' : plegar(aguaCard(), 'yoAgua')) + (Y.comida ? plegar(comidaCard(), 'yoComida') : '') + supleCard(true) + plegar(pesoCard(), 'yoPeso') + (Y.cuerpo ? plegar(cuerpoCard(), 'yoCuerpo') : '');
+  return fichas + plegar(menteCard(), 'yoMente') + (Y.agua === false ? '' : plegar(aguaCard(), 'yoAgua')) + (Y.comida ? plegar(comidaCard(), 'yoComida') : '') + (Y.suple_solo_hoy ? '' : supleCard(true)) + plegar(pesoCard(), 'yoPeso') + (Y.cuerpo ? plegar(cuerpoCard(), 'yoCuerpo') : '');
 }
 
 window.FAM_MODS.push({
