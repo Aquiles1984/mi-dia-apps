@@ -166,7 +166,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.73</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.74</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -179,7 +179,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": []}, "repaso_max": 15, "hoy": {"elegir": false, "cargado": false, "v2": true}, "tema": "pizarra", "acento": "#f472b6", "plan_auto": "nora.json"}; window.FAM_VER = "1.73"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5]}, "repaso_max": 15, "hoy": {"elegir": false, "cargado": false, "v2": true, "fab_arriba": true, "fijos_info": true}, "tema": "pizarra", "acento": "#f472b6", "plan_auto": "nora.json", "cole": {"asignaturas": ["Organización de la atención", "Destrezas sociales", "Características y necesidades", "Apoyo psicosocial", "Apoyo a la comunicación", "Apoyo domiciliario", "Atención sanitaria", "Atención higiénica", "Primeros auxilios", "Teleasistencia", "Inglés", "Otra"]}}; window.FAM_VER = "1.74"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -873,7 +873,7 @@ const huella = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h <
 function aplicarPlan(pl) {
   if (!pl || pl.version !== 1 || !Array.isArray(pl.planning) || !Array.isArray(pl.objetivos)) return false;
   const H = S.plan_h || {}; const N = {}; let cambios = 0;
-  const MIO = { objetivos: ['pausado'], planning: [], programas: ['en_hoy'], tareas: ['completada', 'fecha_completado'], pildoras: ['visto', 'fecha_visto'] };
+  const MIO = { objetivos: ['pausado'], planning: [], programas: ['en_hoy'], tareas: ['completada', 'fecha_completado'], pildoras: ['visto', 'fecha_visto'], tiendas: ['activa'], productos: ['precio_objetivo'], menus: [] };
   Object.keys(MIO).forEach(col => {
     if (!Array.isArray(pl[col])) return;
     if (!Array.isArray(S[col])) S[col] = [];
@@ -1334,6 +1334,82 @@ window.FAM_MODS.push({
         `Energía: ${ci ? ['', 'baja', 'normal', 'buena'][ci.energia] : 'sin dato'}${ci && ci.noche ? ', dormí mal' : ci && ci.bien ? ', dormí bien' : ci && ci.reg ? ', dormí regular' : ''}. ` +
         `Día ${S().modo[hoy] === 'cargado' ? 'cargado' : 'normal'}; llevo ${hechas} de ${ses.length} cosas. Necesito ayuda con: `;
       F.copiarTexto(txt).then(ok => toast(ok ? 'Copiado: pégalo en Claude' : 'No se pudo copiar')); return 'sin-guardar';
+    },
+  },
+});
+})();
+
+</script>
+<script>
+(function () {
+'use strict';
+// Exámenes y trabajos: se apuntan con fecha y la app dice qué toca hoy para prepararlos (plan de 7 días).
+const F = window.FAM;
+const { esc, nid, num, val, toast, hoyIso, opts, fechaDe, fechaCorta } = F;
+const S = () => F.S;
+const ASIG = (F.P.cole || {}).asignaturas || ['Matemáticas', 'Catalán', 'Castellano', 'Inglés', 'Ciencias', 'Sociales', 'Tecnología', 'Otra'];
+const TIPOS = ['Examen', 'Trabajo', 'Entrega'];
+const dias = f => Math.round((fechaDe(f) - fechaDe(hoyIso())) / 864e5);
+function toca(d) {
+  if (d < 0) return 'Ya pasó. Apunta cómo te fue en tu diario.';
+  if (d === 0) return 'Hoy es el día: desayuna bien, repaso de 10 min y confía.';
+  if (d === 1) return 'Repaso ligero de 20 min, mochila lista y a dormir pronto.';
+  if (d <= 3) return 'Autoexamen: contesta de memoria y corrige con los apuntes.';
+  if (d <= 5) return 'Ejercicios y problemas sin mirar la solución.';
+  if (d <= 7) return 'Haz el resumen o el esquema del tema.';
+  return 'Repaso de 10 min cada día. Aún queda tiempo.';
+}
+const cuando = d => (d < 0 ? 'ayer' : d === 0 ? 'HOY' : d === 1 ? 'mañana' : 'en ' + d + ' días');
+const lista = () => (S().examenes || []).filter(x => dias(x.f) >= -1).sort((a, b) => a.f.localeCompare(b.f));
+
+function hoyArriba() {
+  return lista().filter(x => { const d = dias(x.f); return d >= 0 && d <= 7; }).map(x => {
+    const d = dias(x.f);
+    return `<a class="aviso" href="#examenes">📝 <b>${esc(x.sub)}</b> · ${esc(x.tipo.toLowerCase())} ${cuando(d)}<br><span class="meta">Hoy toca: ${esc(toca(d))}</span></a>`;
+  }).join('');
+}
+function vExamenes() {
+  const l = lista();
+  let h = '<a class="volver" href="#mas">← Más</a><h1>Exámenes y trabajos</h1>';
+  h += `<details class="card" data-k="exNuevo"${l.length ? '' : ' open'}><summary>＋ Apuntar examen o trabajo</summary><form class="form" data-f="examen">
+    <div class="dos"><label>Asignatura<select name="sub">${opts(ASIG.map(a => [a, a]), '')}</select></label><label>Qué es<select name="tipo">${opts(TIPOS.map(a => [a, a]), '')}</select></label></div>
+    <label>Fecha<input type="date" name="f" required></label>
+    <label>Tema<input name="tema" placeholder="Ecuaciones, tema 3, unit 2…" autocomplete="off"></label>
+    <button class="btn">Apuntar</button></form></details>`;
+  h += l.length ? l.map(x => { const d = dias(x.f);
+    return `<details class="card" data-k="ex${x.id}"${d >= 0 && d <= 7 ? ' open' : ''}><summary>${esc(x.sub)} · ${esc(x.tipo)} <span class="chip${d <= 3 ? ' rojo' : ''}">${cuando(d)}</span></summary>
+      <p class="meta">${esc(x.tema || 'Sin tema')} · ${esc(fechaCorta(x.f))}</p><p><b>Hoy toca:</b> ${esc(toca(d))}</p>
+      <div class="fila"><button class="btn peque gris" data-a="exBorrar" data-id="${x.id}">Borrar</button></div></details>`; }).join('')
+    : '<p class="vacio">Sin exámenes ni trabajos apuntados</p>';
+  h += `<details class="card" data-k="exPlan"><summary>Plan de examen en 7 días</summary><ul class="lista">
+    <li><span class="grow"><b>7 y 6 días antes:</b> resumen o esquema.</span></li>
+    <li><span class="grow"><b>5 y 4:</b> ejercicios y problemas sin mirar la solución.</span></li>
+    <li><span class="grow"><b>3 y 2:</b> autoexamen de memoria y corregir.</span></li>
+    <li><span class="grow"><b>1 día antes:</b> repaso ligero de 20 min y a dormir pronto.</span></li>
+    <li><span class="grow"><b>El día:</b> desayunar bien y nada nuevo.</span></li></ul></details>
+  <details class="card" data-k="exTec"><summary>Cómo estudiar mejor</summary><ul class="lista">
+    <li><span class="grow">Cerrar los apuntes y recordar: mejor que releer.</span></li>
+    <li><span class="grow">Explicar el tema en voz alta, como en la pizarra.</span></li>
+    <li><span class="grow">Tarjetas para el vocabulario de inglés.</span></li>
+    <li><span class="grow">Mates en 4 pasos: leer dos veces, esquema con los datos, elegir la operación, resolver y comprobar.</span></li>
+    <li><span class="grow">Lo difícil primero, bloques de 30-40 min y móvil fuera.</span></li>
+    <li><span class="grow">Después del club, ducha y cama: nada de estudiar.</span></li></ul></details>`;
+  return h;
+}
+
+window.FAM_MODS.push({
+  defaults: { examenes: [] },
+  mas: [['examenes', '📝', 'Exámenes']],
+  rutas: { examenes: vExamenes },
+  hoyArriba,
+  acciones: {
+    exBorrar(d) { if (!confirm('¿Borrar?')) return false; S().examenes = S().examenes.filter(x => x.id !== num(d.id)); },
+  },
+  forms: {
+    examen(f) {
+      const fe = val(f, 'f'); if (!fe) { toast('Pon la fecha'); return 'sin-guardar'; }
+      if (!Array.isArray(S().examenes)) S().examenes = [];
+      S().examenes.push({ id: nid(), sub: val(f, 'sub'), tipo: val(f, 'tipo'), f: fe, tema: val(f, 'tema') }); toast('Apuntado');
     },
   },
 });

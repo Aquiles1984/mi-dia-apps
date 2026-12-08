@@ -166,7 +166,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.73</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.74</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -179,7 +179,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole", "diario"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5]}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true, "v2": true, "fab_arriba": true, "fijos_info": true}, "tema": "pizarra", "acento": "#34d399", "plan_auto": "eric.json"}; window.FAM_VER = "1.73"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole", "diario"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5]}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true, "v2": true, "fab_arriba": true, "fijos_info": true}, "tema": "pizarra", "acento": "#34d399", "plan_auto": "eric.json"}; window.FAM_VER = "1.74"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -873,7 +873,7 @@ const huella = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h <
 function aplicarPlan(pl) {
   if (!pl || pl.version !== 1 || !Array.isArray(pl.planning) || !Array.isArray(pl.objetivos)) return false;
   const H = S.plan_h || {}; const N = {}; let cambios = 0;
-  const MIO = { objetivos: ['pausado'], planning: [], programas: ['en_hoy'], tareas: ['completada', 'fecha_completado'], pildoras: ['visto', 'fecha_visto'] };
+  const MIO = { objetivos: ['pausado'], planning: [], programas: ['en_hoy'], tareas: ['completada', 'fecha_completado'], pildoras: ['visto', 'fecha_visto'], tiendas: ['activa'], productos: ['precio_objetivo'], menus: [] };
   Object.keys(MIO).forEach(col => {
     if (!Array.isArray(pl[col])) return;
     if (!Array.isArray(S[col])) S[col] = [];
@@ -1347,7 +1347,7 @@ window.FAM_MODS.push({
 const F = window.FAM;
 const { esc, nid, num, val, toast, hoyIso, opts, fechaDe, fechaCorta } = F;
 const S = () => F.S;
-const ASIG = ['Matemáticas', 'Catalán', 'Castellano', 'Inglés', 'Ciencias', 'Sociales', 'Tecnología', 'Otra'];
+const ASIG = (F.P.cole || {}).asignaturas || ['Matemáticas', 'Catalán', 'Castellano', 'Inglés', 'Ciencias', 'Sociales', 'Tecnología', 'Otra'];
 const TIPOS = ['Examen', 'Trabajo', 'Entrega'];
 const dias = f => Math.round((fechaDe(f) - fechaDe(hoyIso())) / 864e5);
 function toca(d) {
