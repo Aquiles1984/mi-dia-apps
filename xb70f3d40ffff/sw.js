@@ -1,4 +1,4 @@
-const C='fam-isabel-1fc4fefa20';
+const C='fam-isabel-a6872fe7ce';
 const A=['./','index.html','manifest.webmanifest','icon-9f70b2a0-180.png','icon-9f70b2a0-192.png','icon-9f70b2a0-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('fam-isabel-')&&x!==C).map(x=>caches.delete(x)))));self.clients.claim();});
