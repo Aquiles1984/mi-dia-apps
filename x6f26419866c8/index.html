@@ -172,7 +172,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.76</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.77</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -185,7 +185,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5]}, "repaso_max": 15, "hoy": {"elegir": false, "cargado": false, "v2": true, "fab_arriba": true, "fijos_info": true}, "tema": "pizarra", "acento": "#f472b6", "plan_auto": "nora.json", "cole": {"asignaturas": ["Organización de la atención", "Destrezas sociales", "Características y necesidades", "Apoyo psicosocial", "Apoyo a la comunicación", "Apoyo domiciliario", "Atención sanitaria", "Atención higiénica", "Primeros auxilios", "Teleasistencia", "Inglés", "Otra"]}}; window.FAM_VER = "1.76"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5]}, "repaso_max": 15, "hoy": {"elegir": false, "cargado": false, "v2": true, "fab_arriba": true, "fijos_info": true}, "tema": "pizarra", "acento": "#f472b6", "plan_auto": "nora.json", "cole": {"asignaturas": ["Organización de la atención", "Destrezas sociales", "Características y necesidades", "Apoyo psicosocial", "Apoyo a la comunicación", "Apoyo domiciliario", "Atención sanitaria", "Atención higiénica", "Primeros auxilios", "Teleasistencia", "Inglés", "Otra"]}}; window.FAM_VER = "1.77"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -526,7 +526,7 @@ function vHoy2() {
   if ((P.hoy || {}).pendientes) {   // lo apuntado con el «+» sin fecha o para otro día: a la vista, plegado
     const su = S.objetivos.find(o => o.titulo === 'Tareas sueltas');
     const pen = su ? S.tareas.filter(t => t.objetivo_id === su.id && !t.completada && (!t.fecha || t.fecha > hoy)).sort((a, b) => (a.fecha || '9').localeCompare(b.fecha || '9')) : [];
-    h += `<details class="card" data-k="pendientes"><summary>📝 Pendientes${pen.length ? ` <span class="chip">${pen.length}</span>` : ''}</summary><form class="fila" data-f="anadir"><input class="grow" name="texto" placeholder="Apuntar algo para no olvidarlo" required autocomplete="off"><button class="btn peque">＋</button></form><ul class="lista">` + pen.map(t =>
+    h += `<details class="card" data-k="pendientes"><summary>📝 Pendientes${pen.length ? ` <span class="chip">${pen.length}</span>` : ''}</summary>${pen.length ? '' : '<p class="meta">Nada apuntado. Con el «+» de arriba: lo de hoy sale en Hoy; lo de mañana, otro día o sin fecha, aquí.</p>'}<ul class="lista">` + pen.map(t =>
       `<li><button class="check" data-a="toggleTarea" data-id="${t.id}">☐</button><span class="grow">${esc(t.texto)}</span>${t.fecha ? `<span class="chip">${fechaCorta(t.fecha)}</span>` : ''}<button class="mini" data-a="tareaHoy" data-id="${t.id}">hoy</button><button class="mini" data-a="borrar" data-tipo="tarea" data-id="${t.id}">🗑️</button></li>`).join('') + '</ul></details>';
   }
   if (!ses.length && !deHoy.length && !pasos.length && !vacioTodo) h += '<p class="vacio">Nada para hoy</p>';
