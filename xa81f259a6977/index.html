@@ -145,7 +145,7 @@ details.plegado>summary{font-weight:600}details.plegado[open]>summary{margin-bot
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.54</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.55</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -158,7 +158,7 @@ details.plegado>summary{font-weight:600}details.plegado[open]>summary{margin-bot
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true, "v2": true}, "tema": "pizarra", "acento": "#34d399", "plan_auto": "eric.json"}; window.FAM_VER = "1.54"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5]}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true, "v2": true}, "tema": "pizarra", "acento": "#34d399", "plan_auto": "eric.json"}; window.FAM_VER = "1.55"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -1206,14 +1206,16 @@ function tmpAviso() {
 const tmpFila = () => `<div class="fila tmpfila"><span class="grow">⏱ <b class="grande tmpCuenta">${mmss(tmpResta())}</b> <span class="meta">de ${tmp.min} min</span></span><button class="btn peque gris" data-a="tmpPausa">${tmp.pausa != null ? 'Seguir' : 'Pausa'}</button><button class="btn peque gris" data-a="tmpFin">Parar</button></div>`;
 // dentro de cada rutina de hoy: «Empezar» con su duración (y las otras opciones)
 function tmpSes(e, fecha) {
-  if (!TMP.length || fecha !== hoyIso() || e.categoria !== 'entrenamiento' || !(e.ejercicios || []).length) return '';
+  // un bloque puede traer sus propios minutos (e.temporizador), p. ej. estudio en bloques de 25
+  const lista = e.temporizador || (e.categoria === 'entrenamiento' ? TMP : []);
+  if (!lista.length || fecha !== hoyIso() || !(e.ejercicios || []).length) return '';
   if (tmp) return tmp.ses === e.id ? tmpFila() : '';
-  const d = e.duracion_min || TMP[0]; const otras = TMP.filter(m => m !== d);
+  const d = e.temporizador ? lista[0] : (e.duracion_min || lista[0]); const otras = lista.filter(m => m !== d);
   return `<div class="fila tmpfila"><button class="btn peque" data-a="tmpIni" data-n="${d}" data-ses="${e.id}">⏱ Empezar ${d} min</button>${otras.map(m => `<button class="btn peque gris" data-a="tmpIni" data-n="${m}" data-ses="${e.id}">${m}</button>`).join('')}</div>`;
 }
 // en Hoy solo aparece arriba si está en marcha (para verlo aunque el bloque esté plegado)
 function tmpCard() {
-  if (!TMP.length || !tmp) return '';
+  if (!tmp) return '';
   return `<section class="card">${tmp.nombre ? `<p class="meta">${esc(tmp.nombre)}</p>` : ''}${tmpFila()}</section>`;
 }
 let diaPintado = hoyIso();
