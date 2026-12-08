@@ -144,7 +144,7 @@ details.pend .lista li>.grow{flex:0 0 100%}
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.50</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.51</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -157,7 +157,7 @@ details.pend .lista li>.grow{flex:0 0 100%}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.50"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.51"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -556,9 +556,9 @@ function vPlanning() {
   let h = '<h1>Semana</h1>';
   DIAS.forEach((d, i) => {
     const fijas = S.planning.filter(p => p.dia === i && !p.aparcada).sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99'));
-    h += `<section class="card${i === hoyI ? ' hoy' : ''}"><header class="fila"><h3 class="grow">${d}</h3><a class="btn peque gris" href="#sesion/nueva-${i}">＋</a></header>`;
+    h += `<details class="card dia${i === hoyI ? ' hoy' : ''}" data-k="dia${i}"${i === hoyI ? ' open' : ''}><summary><b>${d}</b>${i === hoyI ? ' <span class="chip">hoy</span>' : ''} <span class="meta">${fijas.length ? fijas.length + (fijas.length === 1 ? ' bloque' : ' bloques') : 'libre'}</span></summary>`;
     h += fijas.length ? '<ul class="lista">' + fijas.map(p => `<li><span class="hora">${esc(p.hora || '')}</span><a class="grow" href="#sesion/${p.id}">${esc(p.etiq || p.titulo)}</a></li>`).join('') + '</ul>' : '';
-    h += '</section>';
+    h += `<div class="fila pie"><a class="btn peque gris" href="#sesion/nueva-${i}">＋ Añadir al ${d.toLowerCase()}</a></div></details>`;
   });
   const viejas = S.planning.filter(p => p.aparcada);
   if (viejas.length) {
@@ -1486,7 +1486,10 @@ function vYo() {
     const fp = Object.keys(S().peso).sort(); const up = fp.length ? S().peso[fp[fp.length - 1]] : null;
     fichas = `<div class="fichas"><div class="ficha f1"><span>Semana</span><b>${F.semanaPct()}%</b></div><div class="ficha f2"><span>Racha</span><b>${F.racha(F.diasActivos()).n}</b></div><div class="ficha f3"><span>Peso${Y.peso_objetivo ? ' → ' + Y.peso_objetivo : ''}</span><b>${up == null ? '–' : kg(up)}</b></div></div>`;
   }
-  return (F.P.tema ? '' : '<h1>Yo</h1>') + fichas + menteCard() + (Y.agua === false ? '' : aguaCard()) + (Y.comida ? comidaCard() : '') + supleCard() + pesoCard() + (Y.cuerpo ? cuerpoCard() : '');
+  if (!F.P.tema) return '<h1>Yo</h1>' + menteCard() + (Y.agua === false ? '' : aguaCard()) + (Y.comida ? comidaCard() : '') + supleCard() + pesoCard() + (Y.cuerpo ? cuerpoCard() : '');
+  // con tema: cada tarjeta es un desplegable, cerrado al entrar
+  const plegar = (html, k) => String(html || '').replace(/^<section class="card([^"]*)"><h3>([\s\S]*?)<\/h3>/, `<details class="card$1" data-k="${k}"><summary>$2</summary>`).replace(/<\/section>$/, '</details>');
+  return fichas + plegar(menteCard(), 'yoMente') + (Y.agua === false ? '' : plegar(aguaCard(), 'yoAgua')) + (Y.comida ? plegar(comidaCard(), 'yoComida') : '') + supleCard(true) + plegar(pesoCard(), 'yoPeso') + (Y.cuerpo ? plegar(cuerpoCard(), 'yoCuerpo') : '');
 }
 
 window.FAM_MODS.push({
