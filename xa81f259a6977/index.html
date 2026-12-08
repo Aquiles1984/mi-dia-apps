@@ -137,11 +137,13 @@ body.t-pizarra{padding-bottom:170px}
 .lista.supl li{flex-wrap:wrap}.lista.supl .sdesc{flex:0 0 100%;padding-left:38px;margin-top:-2px;text-decoration:none}
 details.pend .lista li>.grow{flex:0 0 100%}
 
+.estado .sue{background:rgba(255,255,255,.08);border:1px solid var(--borde);border-radius:12px;padding:9px 12px;color:inherit;font-size:.9rem}.estado .sue.on{background:var(--acento);border-color:var(--acento);color:#fff;font-weight:600}
+
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.47</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.48</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -154,7 +156,7 @@ details.pend .lista li>.grow{flex:0 0 100%}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true}}; window.FAM_VER = "1.47"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true}}; window.FAM_VER = "1.48"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -425,6 +427,7 @@ function vFamilia(i) {
   });
   return h + '</div>';
 }
+let SUENO = '';
 function vHoy2() {
   const hoy = hoyIso(); const idx = idxDia(new Date()); const ahora = ahoraMin();
   const todas = agendaSemana()[idx].filter(e => !e.cancelada);
@@ -444,7 +447,7 @@ function vHoy2() {
   let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
   if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
   if (ci) h += `<div class="pills">${pillRacha()}<button class="pill modo" data-a="checkinEditar">${ENER[ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ''}</button>${ligero ? '<span class="pill">🌙 Día ligero</span>' : ''}</div>`;
-  else h += `<div class="estado"><span class="grow meta">¿Cómo vas?</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button><label class="interruptor"><input type="checkbox" id="nochemala"> ${(P.hoy || {}).dormi_bien ? 'Dormí bien' : 'Dormí mal'}</label></div>`;
+  else h += `<div class="estado"><span class="grow meta">¿Cómo has dormido?</span><button class="sue${SUENO === 'mal' ? ' on' : ''}" data-a="sueno" data-v="mal">😴 Mal</button><button class="sue${SUENO === 'bien' ? ' on' : ''}" data-a="sueno" data-v="bien">🙂 Bien</button></div><div class="estado"><span class="grow meta">¿Y de energía? Toca una y queda guardado</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div>`;
   if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
   if (nTarj) h += `<a class="aviso" href="#repaso">🧠 ${nTarj} tarjeta${nTarj > 1 ? 's' : ''}</a>`;
   h += (window.FAM_MODS || []).map(m => (m.hoyArriba ? m.hoyArriba() : '')).join('');
@@ -880,9 +883,10 @@ const ACCIONES = {
   },
   toggleTarea(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) { t.completada = !t.completada; t.fecha_completado = t.completada ? hoyIso() : null; } },
   togglePaso(d) { const r = pasoPorId(num(d.id)); if (r) { r.s.completado = !r.s.completado; r.s.fecha_completado = r.s.completado ? hoyIso() : null; } },
-  checkin(d) { const marca = !!(document.getElementById('nochemala') || {}).checked; S.checkins[hoyIso()] = (P.hoy || {}).dormi_bien ? { energia: num(d.e), noche: false, bien: marca } : { energia: num(d.e), noche: marca }; if (num(d.e) === 1 && S.modo[hoyIso()] === undefined) { /* la sugerencia sale sola */ } },
+  sueno(d) { SUENO = SUENO === d.v ? '' : d.v; return 'sin-guardar'; },
+  checkin(d) { if ((P.hoy || {}).v2) { S.checkins[hoyIso()] = { energia: num(d.e), noche: SUENO === 'mal', bien: SUENO === 'bien' }; SUENO = ''; return; } const marca = !!(document.getElementById('nochemala') || {}).checked; S.checkins[hoyIso()] = (P.hoy || {}).dormi_bien ? { energia: num(d.e), noche: false, bien: marca } : { energia: num(d.e), noche: marca }; if (num(d.e) === 1 && S.modo[hoyIso()] === undefined) { /* la sugerencia sale sola */ } },
   cerrarSenal() { S.senal_vista[hoyIso()] = true; },
-  checkinEditar() { delete S.checkins[hoyIso()]; },
+  checkinEditar() { const c = S.checkins[hoyIso()] || {}; SUENO = c.noche ? 'mal' : c.bien ? 'bien' : ''; delete S.checkins[hoyIso()]; },
   toggleModo() { const h = hoyIso(); S.modo[h] = S.modo[h] === 'cargado' ? 'normal' : 'cargado'; },
   setModo(d) { S.modo[hoyIso()] = d.m; },
   toggleManana(d) { const k = 'm' + d.i + '|' + hoyIso(); if (S.registros[k]) delete S.registros[k]; else S.registros[k] = 1; },
