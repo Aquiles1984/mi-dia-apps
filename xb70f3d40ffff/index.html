@@ -137,13 +137,14 @@ body.t-pizarra{padding-bottom:170px}
 .lista.supl li{flex-wrap:wrap}.lista.supl .sdesc{flex:0 0 100%;padding-left:38px;margin-top:-2px;text-decoration:none}
 details.pend .lista li>.grow{flex:0 0 100%}
 
-.estado .sue{background:rgba(255,255,255,.08);border:1px solid var(--borde);border-radius:12px;padding:9px 12px;color:inherit;font-size:.9rem}.estado .sue.on{background:var(--acento);border-color:var(--acento);color:#fff;font-weight:600}
+.estado .sue{background:rgba(255,255,255,.08);border:1px solid var(--borde);border-radius:12px;padding:9px 10px;color:inherit;font-size:.9rem}.estado .sue.on{background:var(--acento);border-color:var(--acento);color:#fff;font-weight:600}
+.estado.dos .meta{flex:0 0 100%}.estado.dos button{flex:1;width:auto}
 
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.48</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.49</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -156,7 +157,7 @@ details.pend .lista li>.grow{flex:0 0 100%}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.48"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.49"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -446,8 +447,8 @@ function vHoy2() {
   const ENER = ['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'];
   let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
   if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
-  if (ci) h += `<div class="pills">${pillRacha()}<button class="pill modo" data-a="checkinEditar">${ENER[ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ''}</button>${ligero ? '<span class="pill">🌙 Día ligero</span>' : ''}</div>`;
-  else h += `<div class="estado"><span class="grow meta">¿Cómo has dormido?</span><button class="sue${SUENO === 'mal' ? ' on' : ''}" data-a="sueno" data-v="mal">😴 Mal</button><button class="sue${SUENO === 'bien' ? ' on' : ''}" data-a="sueno" data-v="bien">🙂 Bien</button></div><div class="estado"><span class="grow meta">¿Y de energía? Toca una y queda guardado</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div>`;
+  if (ci) h += `<div class="pills">${pillRacha()}<button class="pill modo" data-a="checkinEditar">${ENER[ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ci.reg ? ' · dormí regular' : ''}</button>${ligero ? '<span class="pill">🌙 Día ligero</span>' : ''}</div>`;
+  else h += `<div class="estado dos"><span class="grow meta">¿Cómo has dormido?</span><button class="sue${SUENO === 'mal' ? ' on' : ''}" data-a="sueno" data-v="mal">😴 Mal</button><button class="sue${SUENO === 'reg' ? ' on' : ''}" data-a="sueno" data-v="reg">😐 Regular</button><button class="sue${SUENO === 'bien' ? ' on' : ''}" data-a="sueno" data-v="bien">🙂 Bien</button></div><div class="estado dos"><span class="grow meta">¿Y de energía? Toca una y queda guardado</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div>`;
   if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
   if (nTarj) h += `<a class="aviso" href="#repaso">🧠 ${nTarj} tarjeta${nTarj > 1 ? 's' : ''}</a>`;
   h += (window.FAM_MODS || []).map(m => (m.hoyArriba ? m.hoyArriba() : '')).join('');
@@ -484,7 +485,7 @@ function vHoy() {
   const dias = S.ultima_copia ? Math.floor((Date.now() - new Date(S.ultima_copia).getTime()) / 864e5) : null;
   let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
   if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
-  h += '<div class="pills">' + pillRacha() + (ci ? `<span class="pill">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ''}</span>` : '') + '</div>';
+  h += '<div class="pills">' + pillRacha() + (ci ? `<span class="pill">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ci.reg ? ' · dormí regular' : ''}</span>` : '') + '</div>';
   const itemsMidia =
     (sinCargado ? '' : `<li><button class="pill modo${cargado ? ' on' : ''}" data-a="toggleModo">Día cargado${cargado ? ' ✓' : ''}</button><span class="grow meta">Solo lo esencial hoy</span></li>`) +
     ((P.hoy || {}).elegir === false ? '' : `<li><a class="pill" href="#elegir">Elegir mi día</a><span class="grow meta">Qué tareas entran hoy</span></li>`) +
@@ -884,9 +885,9 @@ const ACCIONES = {
   toggleTarea(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) { t.completada = !t.completada; t.fecha_completado = t.completada ? hoyIso() : null; } },
   togglePaso(d) { const r = pasoPorId(num(d.id)); if (r) { r.s.completado = !r.s.completado; r.s.fecha_completado = r.s.completado ? hoyIso() : null; } },
   sueno(d) { SUENO = SUENO === d.v ? '' : d.v; return 'sin-guardar'; },
-  checkin(d) { if ((P.hoy || {}).v2) { S.checkins[hoyIso()] = { energia: num(d.e), noche: SUENO === 'mal', bien: SUENO === 'bien' }; SUENO = ''; return; } const marca = !!(document.getElementById('nochemala') || {}).checked; S.checkins[hoyIso()] = (P.hoy || {}).dormi_bien ? { energia: num(d.e), noche: false, bien: marca } : { energia: num(d.e), noche: marca }; if (num(d.e) === 1 && S.modo[hoyIso()] === undefined) { /* la sugerencia sale sola */ } },
+  checkin(d) { if ((P.hoy || {}).v2) { S.checkins[hoyIso()] = { energia: num(d.e), noche: SUENO === 'mal', bien: SUENO === 'bien', reg: SUENO === 'reg' }; SUENO = ''; return; } const marca = !!(document.getElementById('nochemala') || {}).checked; S.checkins[hoyIso()] = (P.hoy || {}).dormi_bien ? { energia: num(d.e), noche: false, bien: marca } : { energia: num(d.e), noche: marca }; if (num(d.e) === 1 && S.modo[hoyIso()] === undefined) { /* la sugerencia sale sola */ } },
   cerrarSenal() { S.senal_vista[hoyIso()] = true; },
-  checkinEditar() { const c = S.checkins[hoyIso()] || {}; SUENO = c.noche ? 'mal' : c.bien ? 'bien' : ''; delete S.checkins[hoyIso()]; },
+  checkinEditar() { const c = S.checkins[hoyIso()] || {}; SUENO = c.noche ? 'mal' : c.bien ? 'bien' : c.reg ? 'reg' : ''; delete S.checkins[hoyIso()]; },
   toggleModo() { const h = hoyIso(); S.modo[h] = S.modo[h] === 'cargado' ? 'normal' : 'cargado'; },
   setModo(d) { S.modo[hoyIso()] = d.m; },
   toggleManana(d) { const k = 'm' + d.i + '|' + hoyIso(); if (S.registros[k]) delete S.registros[k]; else S.registros[k] = 1; },
@@ -1385,7 +1386,7 @@ function menteCard() {
   const hoy = hoyIso(); const ci = S().checkins[hoy];
   let h = '<section class="card"><h3>🧠 Mente</h3>';
   h += puntos() + '<p class="meta">Tu energía, últimos 14 días</p>';
-  h += ci ? `<div class="pills"><span class="pill">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ''}</span></div>` : '';
+  h += ci ? `<div class="pills"><span class="pill">${['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'][ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ci.reg ? ' · dormí regular' : ''}</span></div>` : '';
   if (Y.mente === 'completa') {
     if (Y.ritual !== false) {
       const hechos = RITUAL.filter((_, i) => S().registros['r' + i + '|' + hoy]).length;
@@ -1511,7 +1512,7 @@ window.FAM_MODS.push({
       const hoy = hoyIso(); const idx = idxDia(new Date()); const ci = S().checkins[hoy];
       const ses = F.agendaSemana()[idx].filter(e => !e.cancelada); const hechas = ses.filter(e => F.sesHecha(e, hoy)).length;
       const txt = `Soy ${F.P.nombre}${S().contexto ? ' (' + S().contexto + ')' : ''}. Hoy es ${DIAS[idx]}. ` +
-        `Energía: ${ci ? ['', 'baja', 'normal', 'buena'][ci.energia] : 'sin dato'}${ci && ci.noche ? ', dormí mal' : ''}. ` +
+        `Energía: ${ci ? ['', 'baja', 'normal', 'buena'][ci.energia] : 'sin dato'}${ci && ci.noche ? ', dormí mal' : ci && ci.bien ? ', dormí bien' : ci && ci.reg ? ', dormí regular' : ''}. ` +
         `Día ${S().modo[hoy] === 'cargado' ? 'cargado' : 'normal'}; llevo ${hechas} de ${ses.length} cosas. Necesito ayuda con: `;
       F.copiarTexto(txt).then(ok => toast(ok ? 'Copiado: pégalo en Claude' : 'No se pudo copiar')); return 'sin-guardar';
     },
