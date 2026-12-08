@@ -145,7 +145,7 @@ details.plegado>summary{font-weight:600}details.plegado[open]>summary{margin-bot
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.55</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.56</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -158,7 +158,7 @@ details.plegado>summary{font-weight:600}details.plegado[open]>summary{margin-bot
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5]}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true, "v2": true}, "tema": "pizarra", "acento": "#34d399", "plan_auto": "eric.json"}; window.FAM_VER = "1.55"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole", "diario"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5]}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true, "v2": true}, "tema": "pizarra", "acento": "#34d399", "plan_auto": "eric.json"}; window.FAM_VER = "1.56"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -641,7 +641,7 @@ function copiaPendiente() { const u = S.ultima_copia; return !u || (Date.now() -
 function vMas() {
   const nav = navLista();
   const todos = [['repaso', '🧠', 'Repaso'], ['formacion', '🤖', 'Formación'], ['compras', '🛒', 'Compras'], ['menus', '🍽️', 'Menús'], ['planning', '🗓️', 'Semana'], ['objetivos', '🎯', 'Metas']];
-  const items = todos.filter(([k]) => P.modulos.includes(k) && !nav.includes(k));
+  const items = todos.filter(([k]) => P.modulos.includes(k) && !nav.includes(k)).concat((window.FAM_MODS || []).flatMap(m => m.mas || []));
   const pend = P.modulos.includes('repaso') ? tarjetasPendientes().length : 0;
   return '<h1>Más</h1><div class="grid-mas">' + items.concat([['historial', '📜', 'Historial'], ['manana', '🎒', 'Mañana listo'], ['ajustes', '⚙️', 'Ajustes']]).map(([k, ic, n]) =>
     `<a class="card mas" href="#${k}">${ic}<span>${n}</span>${k === 'repaso' && pend ? `<b>${pend}</b>` : ''}${k === 'ajustes' && copiaPendiente() ? '<b>!</b>' : ''}</a>`).join('') + '</div>';
@@ -1265,6 +1265,136 @@ window.FAM_MODS.push({
         `Energía: ${ci ? ['', 'baja', 'normal', 'buena'][ci.energia] : 'sin dato'}${ci && ci.noche ? ', dormí mal' : ci && ci.bien ? ', dormí bien' : ci && ci.reg ? ', dormí regular' : ''}. ` +
         `Día ${S().modo[hoy] === 'cargado' ? 'cargado' : 'normal'}; llevo ${hechas} de ${ses.length} cosas. Necesito ayuda con: `;
       F.copiarTexto(txt).then(ok => toast(ok ? 'Copiado: pégalo en Claude' : 'No se pudo copiar')); return 'sin-guardar';
+    },
+  },
+});
+})();
+
+</script>
+<script>
+(function () {
+'use strict';
+// Exámenes y trabajos: se apuntan con fecha y la app dice qué toca hoy para prepararlos (plan de 7 días).
+const F = window.FAM;
+const { esc, nid, num, val, toast, hoyIso, opts, fechaDe, fechaCorta } = F;
+const S = () => F.S;
+const ASIG = ['Matemáticas', 'Catalán', 'Castellano', 'Inglés', 'Ciencias', 'Sociales', 'Tecnología', 'Otra'];
+const TIPOS = ['Examen', 'Trabajo', 'Entrega'];
+const dias = f => Math.round((fechaDe(f) - fechaDe(hoyIso())) / 864e5);
+function toca(d) {
+  if (d < 0) return 'Ya pasó. Apunta cómo te fue en tu diario.';
+  if (d === 0) return 'Hoy es el día: desayuna bien, repaso de 10 min y confía.';
+  if (d === 1) return 'Repaso ligero de 20 min, mochila lista y a dormir pronto.';
+  if (d <= 3) return 'Autoexamen: contesta de memoria y corrige con los apuntes.';
+  if (d <= 5) return 'Ejercicios y problemas sin mirar la solución.';
+  if (d <= 7) return 'Haz el resumen o el esquema del tema.';
+  return 'Repaso de 10 min cada día. Aún queda tiempo.';
+}
+const cuando = d => (d < 0 ? 'ayer' : d === 0 ? 'HOY' : d === 1 ? 'mañana' : 'en ' + d + ' días');
+const lista = () => (S().examenes || []).filter(x => dias(x.f) >= -1).sort((a, b) => a.f.localeCompare(b.f));
+
+function hoyArriba() {
+  return lista().filter(x => { const d = dias(x.f); return d >= 0 && d <= 7; }).map(x => {
+    const d = dias(x.f);
+    return `<a class="aviso" href="#examenes">📝 <b>${esc(x.sub)}</b> · ${esc(x.tipo.toLowerCase())} ${cuando(d)}<br><span class="meta">Hoy toca: ${esc(toca(d))}</span></a>`;
+  }).join('');
+}
+function vExamenes() {
+  const l = lista();
+  let h = '<a class="volver" href="#mas">← Más</a><h1>Exámenes y trabajos</h1>';
+  h += `<details class="card" data-k="exNuevo"${l.length ? '' : ' open'}><summary>＋ Apuntar examen o trabajo</summary><form class="form" data-f="examen">
+    <div class="dos"><label>Asignatura<select name="sub">${opts(ASIG.map(a => [a, a]), '')}</select></label><label>Qué es<select name="tipo">${opts(TIPOS.map(a => [a, a]), '')}</select></label></div>
+    <label>Fecha<input type="date" name="f" required></label>
+    <label>Tema<input name="tema" placeholder="Ecuaciones, tema 3, unit 2…" autocomplete="off"></label>
+    <button class="btn">Apuntar</button></form></details>`;
+  h += l.length ? l.map(x => { const d = dias(x.f);
+    return `<details class="card" data-k="ex${x.id}"${d >= 0 && d <= 7 ? ' open' : ''}><summary>${esc(x.sub)} · ${esc(x.tipo)} <span class="chip${d <= 3 ? ' rojo' : ''}">${cuando(d)}</span></summary>
+      <p class="meta">${esc(x.tema || 'Sin tema')} · ${esc(fechaCorta(x.f))}</p><p><b>Hoy toca:</b> ${esc(toca(d))}</p>
+      <div class="fila"><button class="btn peque gris" data-a="exBorrar" data-id="${x.id}">Borrar</button></div></details>`; }).join('')
+    : '<p class="vacio">Sin exámenes ni trabajos apuntados</p>';
+  h += `<details class="card" data-k="exPlan"><summary>Plan de examen en 7 días</summary><ul class="lista">
+    <li><span class="grow"><b>7 y 6 días antes:</b> resumen o esquema.</span></li>
+    <li><span class="grow"><b>5 y 4:</b> ejercicios y problemas sin mirar la solución.</span></li>
+    <li><span class="grow"><b>3 y 2:</b> autoexamen de memoria y corregir.</span></li>
+    <li><span class="grow"><b>1 día antes:</b> repaso ligero de 20 min y a dormir pronto.</span></li>
+    <li><span class="grow"><b>El día:</b> desayunar bien y nada nuevo.</span></li></ul></details>
+  <details class="card" data-k="exTec"><summary>Cómo estudiar mejor</summary><ul class="lista">
+    <li><span class="grow">Cerrar los apuntes y recordar: mejor que releer.</span></li>
+    <li><span class="grow">Explicar el tema en voz alta, como en la pizarra.</span></li>
+    <li><span class="grow">Tarjetas para el vocabulario de inglés.</span></li>
+    <li><span class="grow">Mates en 4 pasos: leer dos veces, esquema con los datos, elegir la operación, resolver y comprobar.</span></li>
+    <li><span class="grow">Lo difícil primero, bloques de 30-40 min y móvil fuera.</span></li>
+    <li><span class="grow">Después del club, ducha y cama: nada de estudiar.</span></li></ul></details>`;
+  return h;
+}
+
+window.FAM_MODS.push({
+  defaults: { examenes: [] },
+  mas: [['examenes', '📝', 'Exámenes']],
+  rutas: { examenes: vExamenes },
+  hoyArriba,
+  acciones: {
+    exBorrar(d) { if (!confirm('¿Borrar?')) return false; S().examenes = S().examenes.filter(x => x.id !== num(d.id)); },
+  },
+  forms: {
+    examen(f) {
+      const fe = val(f, 'f'); if (!fe) { toast('Pon la fecha'); return 'sin-guardar'; }
+      if (!Array.isArray(S().examenes)) S().examenes = [];
+      S().examenes.push({ id: nid(), sub: val(f, 'sub'), tipo: val(f, 'tipo'), f: fe, tema: val(f, 'tema') }); toast('Apuntado');
+    },
+  },
+});
+})();
+
+</script>
+<script>
+(function () {
+'use strict';
+// Diario del jugador: qué he hecho, energía, 1 cosa bien y 1 a mejorar. Con reparto por áreas.
+const F = window.FAM;
+const { esc, nid, num, val, toast, hoyIso, opts, fechaCorta } = F;
+const S = () => F.S;
+const TIPOS = { Partido: 'Competición', 'Entreno del club': 'Técnica', 'Tecnificación': 'Técnica', Disparo: 'Técnica', 'Técnica con balón': 'Técnica',
+  Fuerza: 'Físico', Core: 'Físico', 'Pies y estiramientos': 'Físico', 'Pizarra táctica': 'Táctica', 'Análisis de vídeo': 'Táctica', Estudio: 'Estudio' };
+let ENER = 0;
+
+function vDiario() {
+  const l = (S().diario || []).slice().reverse();
+  let h = '<a class="volver" href="#mas">← Más</a><h1>Diario del jugador</h1>';
+  h += `<details class="card" data-k="diaNuevo"${l.length ? '' : ' open'}><summary>＋ Apuntar lo de hoy</summary><form class="form" data-f="diario">
+    <label>¿Qué he hecho?<select name="tipo">${opts(Object.keys(TIPOS).map(t => [t, t]), '')}</select></label>
+    <div class="estado dos"><span class="grow meta">Energía</span>${[1, 2, 3, 4, 5].map(n => `<button type="button" class="sue${ENER === n ? ' on' : ''}" data-a="diaEner" data-n="${n}">${n}</button>`).join('')}</div>
+    <label>1 cosa bien hecha<input name="bien" placeholder="Buen disparo con la izquierda…" autocomplete="off"></label>
+    <label>1 cosa a mejorar<input name="mejorar" placeholder="Llegar antes a mi posición…" autocomplete="off"></label>
+    <label>Objetivo para la próxima<input name="obj" autocomplete="off"></label>
+    <button class="btn">Guardar</button></form></details>`;
+  if (!l.length) return h + '<p class="vacio">Aún no hay nada apuntado</p>';
+  const areas = {}; l.forEach(x => { const a = TIPOS[x.tipo] || 'Otro'; areas[a] = (areas[a] || 0) + 1; });
+  h += '<div class="metas">' + Object.keys(areas).map(a => `<div class="meta-card"><b>${Math.round(100 * areas[a] / l.length)}%</b><span>${esc(a)}</span></div>`).join('') + '</div>';
+  h += l.slice(0, 30).map(x => `<details class="card" data-k="dia${x.id}"><summary>${esc(fechaCorta(x.fecha))} · ${esc(x.tipo)}${x.energia ? ` <span class="chip">⚡ ${x.energia}/5</span>` : ''}</summary><ul class="lista">
+    ${x.bien ? `<li><span class="grow">✓ ${esc(x.bien)}</span></li>` : ''}${x.mejorar ? `<li><span class="grow">→ ${esc(x.mejorar)}</span></li>` : ''}${x.obj ? `<li><span class="grow">🎯 ${esc(x.obj)}</span></li>` : ''}</ul>
+    <div class="fila"><button class="btn peque gris" data-a="diaBorrar" data-id="${x.id}">Borrar</button></div></details>`).join('');
+  return h;
+}
+
+window.FAM_MODS.push({
+  defaults: { diario: [] },
+  mas: [['diario', '📓', 'Diario']],
+  rutas: { diario: vDiario },
+  sesExtra: e => (e.diario ? '<div class="fila"><a class="btn peque" href="#diario">📓 Escribir en mi diario</a></div>' : ''),
+  acciones: {
+    diaEner(d) {   // sin re-render: no se pierde lo escrito en el formulario
+      ENER = ENER === num(d.n) ? 0 : num(d.n);
+      document.querySelectorAll('[data-a="diaEner"]').forEach(b => b.classList.toggle('on', num(b.dataset.n) === ENER));
+      return false;
+    },
+    diaBorrar(d) { if (!confirm('¿Borrar?')) return false; S().diario = S().diario.filter(x => x.id !== num(d.id)); },
+  },
+  forms: {
+    diario(f) {
+      if (!Array.isArray(S().diario)) S().diario = [];
+      S().diario.push({ id: nid(), fecha: hoyIso(), tipo: val(f, 'tipo'), energia: ENER, bien: val(f, 'bien'), mejorar: val(f, 'mejorar'), obj: val(f, 'obj') });
+      ENER = 0; toast('Guardado');
     },
   },
 });
