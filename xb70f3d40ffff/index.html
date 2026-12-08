@@ -138,7 +138,7 @@ body.t-pizarra{padding-bottom:170px}
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.35</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.36</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -151,7 +151,7 @@ body.t-pizarra{padding-bottom:170px}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.35"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.36"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -170,7 +170,7 @@ const NAV = {
 // ---------- estado ----------
 function vacio() {
   const base = { version: 1, perfil: P.id, sig: 1, ultima_copia: null, objetivos: [], tareas: [], programas: [],
-                 planning: [], excepciones: [], registros: {}, prompts: [], notas: [], modo: {}, checkins: {}, manana: [[], [], [], [], [], [], []], agua: {}, horas: {}, senal_vista: {}, contexto: '', repasadas: {}, paquetes: [], descansos: {}, familia: null };
+                 planning: [], excepciones: [], registros: {}, prompts: [], notas: [], modo: {}, checkins: {}, manana: [[], [], [], [], [], [], []], agua: {}, horas: {}, senal_vista: {}, contexto: '', repasadas: {}, paquetes: [], descansos: {}, familia: null, plan_h: null };
   (window.FAM_MODS || []).forEach(m => Object.assign(base, JSON.parse(JSON.stringify(m.defaults || {}))));
   return base;
 }
@@ -790,6 +790,46 @@ function importar(texto) {
   if ((S.objetivos.length || S.planning.length) && !confirm('Esto reemplaza lo que hay ahora en este móvil. ¿Seguir?')) return;
   S = Object.assign(vacio(), d); guardar(); toast('Copia importada'); location.hash = '#hoy'; render(false);
 }
+// ---------- plan publicado (perfil con plan_auto): llega solo al abrir la app ----------
+// Añade lo nuevo, actualiza solo lo que ha cambiado en el plan y quita lo que el plan retira. Lo marcado en el móvil no se toca.
+const huella = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h; };
+function aplicarPlan(pl) {
+  if (!pl || pl.version !== 1 || !Array.isArray(pl.planning) || !Array.isArray(pl.objetivos)) return false;
+  const H = S.plan_h || {}; const N = {}; let cambios = 0;
+  const MIO = { objetivos: ['pausado'], planning: [], programas: ['en_hoy'], tareas: ['completada', 'fecha_completado', 'fecha'], pildoras: ['visto', 'fecha_visto'] };
+  Object.keys(MIO).forEach(col => {
+    if (!Array.isArray(pl[col])) return;
+    if (!Array.isArray(S[col])) S[col] = [];
+    const ids = new Set();
+    pl[col].forEach(x => {
+      const k = col + x.id; ids.add(x.id); N[k] = huella(JSON.stringify(x));
+      const i = S[col].findIndex(y => y.id === x.id); const nuevo = JSON.parse(JSON.stringify(x));
+      if (i < 0) { if (H[k] === undefined || H[k] !== N[k]) { S[col].push(nuevo); cambios++; } return; }   // si lo borraste tú y no ha cambiado, no vuelve
+      if (H[k] === N[k]) return;
+      const loc = S[col][i];
+      MIO[col].forEach(c => { if (loc[c] !== undefined) nuevo[c] = loc[c]; });
+      if (col === 'programas') {
+        (nuevo.pasos || []).forEach(s => { const l = (loc.pasos || []).find(z => z.id === s.id); if (l) { s.completado = l.completado; s.fecha_completado = l.fecha_completado; } });
+        nuevo.tarjetas = (nuevo.tarjetas || []).map(c => (loc.tarjetas || []).find(z => z.id === c.id) || c);
+      }
+      S[col][i] = nuevo; if (H[k] !== undefined) cambios++;
+    });
+    const antes = S[col].length;
+    S[col] = S[col].filter(y => !(H[col + y.id] !== undefined && !ids.has(y.id)));
+    cambios += antes - S[col].length;
+  });
+  if (Array.isArray(pl.manana) && pl.manana.length === 7) { N.manana = huella(JSON.stringify(pl.manana)); if (H.manana !== N.manana) S.manana = pl.manana; }
+  S.plan_h = N; S.sig = Math.max(S.sig || 0, pl.sig || 0, 100000);   // los ids creados en el móvil no chocan con los del plan
+  return cambios;
+}
+function mirarPlan() {
+  if (!P.plan_auto || !/^https?:/.test(location.protocol)) return;
+  fetch('plan.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(pl => {
+    const antes = JSON.stringify(S.plan_h); const n = aplicarPlan(pl);
+    if (n === false || JSON.stringify(S.plan_h) === antes) return;
+    guardar(); render(true); if (n) toast('Plan actualizado');
+  }).catch(() => {});
+}
 function importarPaquete(texto) {
   let d; try { d = JSON.parse(texto); } catch (e) { return toast('El texto no es un paquete válido'); }
   if (!d || !d.paquete || !d.paquete.id) return toast('No parece un paquete de contenido');
@@ -985,6 +1025,7 @@ window.FAM = {
     });
     S = cargar();
     RUTAS.familia = vFamilia;
+    mirarPlan();
     if (AVISOS) { setInterval(ticAvisos, 30000); document.addEventListener('visibilitychange', ticAvisos); setTimeout(ticAvisos, 2000); }
     document.title = P.nombre + ' · Mi día';
     document.documentElement.style.setProperty('--acento', P.acento || P.color);
