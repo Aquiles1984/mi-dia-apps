@@ -147,12 +147,14 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 .fab-arriba details.ses{margin:10px 0}.fab-arriba details.ses summary{gap:10px;padding:15px 0}
 .fab-arriba details.ses .t{min-width:0;overflow-wrap:anywhere}.fab-arriba details.ses .chip,.fab-arriba details.ses .d{flex:none;white-space:nowrap}
 .fab-arriba .card{margin:12px 0}.fab-arriba .lista li{gap:10px}
+/* perfil con hoy.barra_limpia: la barra superior queda en una sola fila (título + «+») */
+.barra-limpia.t-pizarra .top{padding:10px 16px}.barra-limpia.t-pizarra .fab{margin:0 0 0 14px}
 
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.57</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.58</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -165,7 +167,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. Se ha acabado: falta comprarlo.", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.57"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. Se ha acabado: falta comprarlo.", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.58"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -455,7 +457,7 @@ function vHoy2() {
   const ENER = ['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'];
   let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
   if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
-  if (ci) h += `<div class="pills">${pillRacha()}<button class="pill modo" data-a="checkinEditar">${ENER[ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ci.reg ? ' · dormí regular' : ''}</button>${ligero ? '<span class="pill">🌙 Día ligero</span>' : ''}</div>`;
+  if (ci) h += `<div class="pills">${(P.hoy || {}).barra_limpia ? '' : pillRacha()}<button class="pill modo" data-a="checkinEditar">${ENER[ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ci.reg ? ' · dormí regular' : ''}</button>${ligero ? '<span class="pill">🌙 Día ligero</span>' : ''}</div>`;
   else h += `<div class="estado dos"><span class="grow meta">¿Cómo has dormido?</span>${(P.hoy || {}).dormi_bien ? '' : `<button class="sue${SUENO === 'mal' ? ' on' : ''}" data-a="sueno" data-v="mal">😴 Mal</button>`}<button class="sue${SUENO === 'reg' ? ' on' : ''}" data-a="sueno" data-v="reg">😐 Regular</button><button class="sue${SUENO === 'bien' ? ' on' : ''}" data-a="sueno" data-v="bien">🙂 Bien</button></div><div class="estado dos"><span class="grow meta">¿Y de energía? Toca una y queda guardado</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div>`;
   if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
   if (nTarj) h += `<a class="aviso" href="#repaso">🧠 ${nTarj} tarjeta${nTarj > 1 ? 's' : ''}</a>`;
@@ -637,7 +639,7 @@ function vHistorial() {
   Object.keys(S.registros).forEach(k => { const m = /^s(\d+)\|(\d{4}-\d\d-\d\d)$/.exec(k); if (m) { const e = sesion(num(m[1])); if (e) items.push([m[2], '●', e.etiq || e.titulo]); } });
   const rc = racha(diasActivos()); const lunes = sumaDias(new Date(), -idxDia(new Date())); const act = diasActivos();
   let semana = 0; for (let i = 0; i < 7; i++) if (act.has(iso(sumaDias(lunes, i)))) semana++;
-  const resumen = `<div class="metas"><div class="meta-card"><b>${rc.n}</b><span>racha</span></div><div class="meta-card"><b>${rc.mejor}</b><span>mejor</span></div><div class="meta-card"><b>${semana}/7</b><span>esta semana</span></div></div>`;
+  const resumen = (P.hoy || {}).barra_limpia ? '' : `<div class="metas"><div class="meta-card"><b>${rc.n}</b><span>racha</span></div><div class="meta-card"><b>${rc.mejor}</b><span>mejor</span></div><div class="meta-card"><b>${semana}/7</b><span>esta semana</span></div></div>`;
   if (!items.length) return '<h1>Historial</h1>' + resumen + '<p class="vacio">Aún no hay nada</p>';
   const por = {};
   items.forEach(([f, ic, t]) => { (por[f] = por[f] || []).push(ic + ' ' + t); });
@@ -739,7 +741,7 @@ function vAjustes() {
     <form data-f="importar"><label>O pega el texto<textarea name="texto" rows="3"></textarea></label><button class="btn peque">Importar</button></form></section>
     <section class="card form"><h3>➕ Añadir contenido</h3><label>Archivo<input type="file" id="archivoPaquete" accept=".json,application/json"></label>
     <form data-f="paquete"><label>O pega el texto<textarea name="texto" rows="3"></textarea></label><button class="btn peque">Añadir</button></form></section>
-    <section class="card form"><p class="meta" id="almacen"></p>${P.plataforma === 'ios' ? '' : '<button class="btn peque gris" data-a="persistir">Proteger datos</button>'}
+    <section class="card form"><p class="meta">Versión ${esc(window.FAM_VER || '')}</p><p class="meta" id="almacen"></p>${P.plataforma === 'ios' ? '' : '<button class="btn peque gris" data-a="persistir">Proteger datos</button>'}
     <button class="btn peque peligro" data-a="borrarTodo">Borrar todo</button></section>`;
 }
 
@@ -789,11 +791,14 @@ function render(keepScroll) {
   if (P.tema) {
     const top = $('header.top'); const rc = racha(diasActivos()).n;
     const titulo = n === 'hoy' || !RUTAS[n] ? 'Hoy' : (NAV[destino] ? NAV[destino][1] : 'Más');
-    $('.marca').innerHTML = esc(titulo) + ' <small class="ver">v' + esc(window.FAM_VER || '') + '</small>';
-    let p = $('#puntos'); if (!p) { p = document.createElement('span'); p.id = 'puntos'; top.insertBefore(p, $('.fab')); }
-    p.innerHTML = '<small>Racha</small><b>🔥 ' + rc + '</b>';
-    let t = $('#tira'); if (!t) { t = document.createElement('div'); t.id = 'tira'; top.appendChild(t); }
-    t.textContent = 'Semana completada ' + semanaPct() + '%';
+    const limpia = !!(P.hoy || {}).barra_limpia;   // barra superior solo con el título y el «+»: sin racha, sin % semanal y sin versión
+    $('.marca').innerHTML = esc(titulo) + (limpia ? '' : ' <small class="ver">v' + esc(window.FAM_VER || '') + '</small>');
+    if (!limpia) {
+      let p = $('#puntos'); if (!p) { p = document.createElement('span'); p.id = 'puntos'; top.insertBefore(p, $('.fab')); }
+      p.innerHTML = '<small>Racha</small><b>🔥 ' + rc + '</b>';
+      let t = $('#tira'); if (!t) { t = document.createElement('div'); t.id = 'tira'; top.appendChild(t); }
+      t.textContent = 'Semana completada ' + semanaPct() + '%';
+    }
     const h1 = $('#vista > h1'); if (h1 && h1.textContent.trim() === titulo) h1.hidden = true;   // el título ya está en la barra
   }
   if (n === 'ajustes') {
@@ -1065,6 +1070,7 @@ window.FAM = {
     document.title = P.nombre + ' · Mi día';
     document.documentElement.style.setProperty('--acento', P.acento || P.color);
     if (P.tema) document.body.classList.add('t-' + P.tema);
+    if ((P.hoy || {}).barra_limpia) document.body.classList.add('barra-limpia');
     if ((P.hoy || {}).fab_arriba) document.body.classList.add('fab-arriba');   // el «+» va en la barra de arriba y no tapa contenido
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
@@ -1305,7 +1311,7 @@ function tarjeta(p, extra) {
   return `<article class="card pildora"><header class="fila"><strong class="grow">${esc(p.titulo)}</strong><span class="chip">${p.min} min</span></header><p>${esc(p.texto)}</p><div class="fila">${enlace(p)}${extra || ''}</div></article>`;
 }
 function vAprender() {
-  const s = S(); let h = '<h1>Aprender</h1>' + (F.pillRacha('aprender') ? '<div class="pills">' + F.pillRacha('aprender') + '</div>' : '');
+  const s = S(); let h = '<h1>Aprender</h1>' + (!(F.P.hoy || {}).barra_limpia && F.pillRacha('aprender') ? '<div class="pills">' + F.pillRacha('aprender') + '</div>' : '');
   const fut = s.pildoras.filter(p => p.canal === 'futbol');
   if (fut.length) h += '<h2>⚽ Idea del míster</h2>' + tarjeta(fut[semanaIso() % fut.length], `<a class="btn peque" href="${URL_APP}" target="_blank" rel="noopener">App Entrenador</a>`);
   h += '<h2>Tengo un rato</h2><div class="pills">' + [2, 5, 10].map(m => `<button class="pill modo${cur.min === m ? ' on' : ''}" data-a="aprMin" data-m="${m}">${m} min</button>`).join('') + '</div>';
