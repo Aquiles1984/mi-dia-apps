@@ -133,12 +133,13 @@ body.t-pizarra{--fondo:#2b3448;--tarjeta:#1e2536;--borde:#3a4662;--suave:#9ba7c6
 .fichas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.ficha{border-radius:22px;padding:16px 8px;text-align:center;color:#fff;display:flex;flex-direction:column;gap:6px}.ficha span{font-size:.82rem;opacity:.9}.ficha b{font-size:1.7rem;font-weight:500}
 .ficha.f1{background:linear-gradient(180deg,#ff4f1f,#ff7a4d)}.ficha.f2{background:#3b2a78}.ficha.f3{background:#2c7a66}
 body.t-pizarra{padding-bottom:170px}
+.tmpfila{padding:6px 0 10px}
 
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.36</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.37</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -151,7 +152,7 @@ body.t-pizarra{padding-bottom:170px}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.36"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.37"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -334,7 +335,7 @@ function filaSesion(e, fecha, prox, cargado) {
   }).join('') + '</ul>' : '';
   const dur = alt ? alt.duracion_min : e.duracion_min;
   const detalle = alt ? alt.detalle : e.detalle;
-  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}" data-k="s${e.id}"${prox ? ' open' : ''}><summary><button class="cir${!ok && sinEmpezar(e, fecha) ? ' fut' : ''}" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button><span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${pasos}${AVISOS && e.hora ? `<div class="edfila"><button class="ed" data-a="icsSes" data-id="${e.id}">📅 recordar</button><a class="ed" href="#sesion/${e.id}">editar</a></div>` : `<a class="ed" href="#sesion/${e.id}">editar</a>`}</details>`;
+  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}" data-k="s${e.id}"${prox ? ' open' : ''}><summary><button class="cir${!ok && sinEmpezar(e, fecha) ? ' fut' : ''}" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button><span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${pasos}${(window.FAM_MODS || []).map(m => (m.sesExtra ? m.sesExtra(e, fecha) : '')).join('')}${AVISOS && e.hora ? `<div class="edfila"><button class="ed" data-a="icsSes" data-id="${e.id}">📅 recordar</button><a class="ed" href="#sesion/${e.id}">editar</a></div>` : `<a class="ed" href="#sesion/${e.id}">editar</a>`}</details>`;
 }
 function cardManana(hoy, ahora) {
   if (ahora < 20 * 60) return '';
@@ -445,6 +446,7 @@ function vHoy2() {
   if (pend.length) h += `<details class="pend" data-k="pend"><summary>Pendientes (${pend.length})</summary><ul class="lista card">${pend.map(t => `<li><span class="grow">${esc(t.texto)}</span><button class="chip" data-a="tareaHoy" data-id="${t.id}">Hoy</button><button class="chip" data-a="tareaManana" data-id="${t.id}">Mañana</button><button class="chip" data-a="tareaQuitar" data-id="${t.id}">Quitar</button></li>`).join('')}</ul></details>`;
   if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
   if (nTarj) h += `<a class="aviso" href="#repaso">🧠 ${nTarj} tarjeta${nTarj > 1 ? 's' : ''}</a>`;
+  h += (window.FAM_MODS || []).map(m => (m.hoyArriba ? m.hoyArriba() : '')).join('');
   h += avisoSenal(hoy) + cardManana(hoy, ahora);
   if (ses.length) h += '<div class="sesiones">' + ses.map(e => filaSesion(e, hoy, e === prox, false)).join('') + '</div>';
   if (deHoy.length || pasos.length) {
@@ -1441,17 +1443,26 @@ function tmpAviso() {
     [0, 0.45, 0.9].forEach(t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(0.25, c.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t + 0.35); o.start(c.currentTime + t); o.stop(c.currentTime + t + 0.36); });
   } catch (e) {}
 }
+// en marcha: una fila con la cuenta atrás; va dentro del bloque que lo arrancó
+const tmpFila = () => `<div class="fila tmpfila"><span class="grow">⏱ <b class="grande tmpCuenta">${mmss(tmpResta())}</b> <span class="meta">de ${tmp.min} min</span></span><button class="btn peque gris" data-a="tmpPausa">${tmp.pausa != null ? 'Seguir' : 'Pausa'}</button><button class="btn peque gris" data-a="tmpFin">Parar</button></div>`;
+// dentro de cada rutina de hoy: «Empezar» con su duración (y las otras opciones)
+function tmpSes(e, fecha) {
+  if (!TMP.length || fecha !== hoyIso() || e.categoria !== 'entrenamiento' || !(e.ejercicios || []).length) return '';
+  if (tmp) return tmp.ses === e.id ? tmpFila() : '';
+  const d = e.duracion_min || TMP[0]; const otras = TMP.filter(m => m !== d);
+  return `<div class="fila tmpfila"><button class="btn peque" data-a="tmpIni" data-n="${d}" data-ses="${e.id}">⏱ Empezar ${d} min</button>${otras.map(m => `<button class="btn peque gris" data-a="tmpIni" data-n="${m}" data-ses="${e.id}">${m}</button>`).join('')}</div>`;
+}
+// en Hoy solo aparece arriba si está en marcha (para verlo aunque el bloque esté plegado)
 function tmpCard() {
-  if (!TMP.length) return '';
-  if (!tmp) return `<section class="card"><div class="fila"><span class="grow" style="white-space:nowrap">⏱ Rutina</span>${TMP.map(m => `<button class="btn peque gris" data-a="tmpIni" data-n="${m}">${m} min</button>`).join('')}</div></section>`;
-  return `<section class="card"><div class="fila"><span class="grow">⏱ <b class="grande" id="tmpCuenta">${mmss(tmpResta())}</b> <span class="meta">de ${tmp.min} min</span></span><button class="btn peque gris" data-a="tmpPausa">${tmp.pausa != null ? 'Seguir' : 'Pausa'}</button><button class="btn peque gris" data-a="tmpFin">Parar</button></div></section>`;
+  if (!TMP.length || !tmp) return '';
+  return `<section class="card">${tmp.nombre ? `<p class="meta">${esc(tmp.nombre)}</p>` : ''}${tmpFila()}</section>`;
 }
 let diaPintado = hoyIso();
 function tic() {
   if (Y.dia_nuevo && hoyIso() !== diaPintado) { diaPintado = hoyIso(); F.render(true); }   // cambio de día con la app abierta: se repinta limpio
   if (!tmp || tmp.pausa != null) return;
   if (tmpResta() <= 0) { const m = tmp.min; tmp = null; tmpGuarda(); tmpAviso(); toast('⏱ ' + m + ' minutos: hecho'); F.render(true); return; }
-  const el = document.getElementById('tmpCuenta'); if (el) el.textContent = mmss(tmpResta());
+  document.querySelectorAll('.tmpCuenta').forEach(el => { el.textContent = mmss(tmpResta()); });
 }
 if (TMP.length || Y.dia_nuevo) { setInterval(tic, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tic(); }); }
 
@@ -1466,7 +1477,9 @@ function vYo() {
 
 window.FAM_MODS.push({
   defaults: { suplementos: {}, peso: {} },
-  hoy: () => { const x = (tmpCard() + supleCard()).replace(/<\/section><section class="card">/, '').replace(/<h3>💊 Suplementos (<span class="chip">[^<]*<\/span>)<\/h3>/, '<p class="meta">💊 Suplementos $1</p>'); return x; },
+  hoyArriba: () => tmpCard(),
+  sesExtra: (e, fecha) => tmpSes(e, fecha),
+  hoy: () => supleCard().replace(/<h3>💊 Suplementos (<span class="chip">[^<]*<\/span>)<\/h3>/, '<p class="meta">💊 Suplementos $1</p>'),
   forms: {
     peso(f) { const v = parseFloat(String(F.val(f, 'kg')).replace(',', '.')); if (!(v >= 30 && v <= 200)) { toast('Peso no válido'); return 'sin-guardar'; } S().peso[hoyIso()] = Math.round(v * 10) / 10; toast('Peso guardado'); },
   },
@@ -1475,7 +1488,7 @@ window.FAM_MODS.push({
   acciones: {
     aguaTap(d) { const h = hoyIso(); const n = parseInt(d.n, 10); const a = S().agua; a[h] = (a[h] || 0) === n ? n - 1 : n; },
     supTap(d) { const h = hoyIso(); const i = parseInt(d.i, 10); const s = S().suplementos; const a = s[h] || []; s[h] = a.includes(i) ? a.filter(x => x !== i) : a.concat(i); if (!s[h].length) delete s[h]; },
-    tmpIni(d) { const m = parseInt(d.n, 10); tmp = { min: m, fin: Date.now() + m * 60000, pausa: null }; tmpGuarda(); return 'sin-guardar'; },
+    tmpIni(d) { const m = parseInt(d.n, 10); const e = d.ses ? S().planning.find(x => x.id === parseInt(d.ses, 10)) : null; tmp = { min: m, fin: Date.now() + m * 60000, pausa: null, ses: e ? e.id : null, nombre: e ? (e.etiq || e.titulo) : '' }; tmpGuarda(); return 'sin-guardar'; },
     tmpPausa() { if (tmp) { if (tmp.pausa != null) { tmp.fin = Date.now() + tmp.pausa; tmp.pausa = null; } else tmp.pausa = tmpResta(); tmpGuarda(); } return 'sin-guardar'; },
     tmpFin() { tmp = null; tmpGuarda(); return 'sin-guardar'; },
     toggleRitual(d) { const k = 'r' + d.i + '|' + hoyIso(); const g = S().registros; if (g[k]) delete g[k]; else g[k] = 1; },
