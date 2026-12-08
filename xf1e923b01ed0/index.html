@@ -162,11 +162,17 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 @keyframes resp1{0%,38%{opacity:1}42%,97%{opacity:0}100%{opacity:1}}
 @keyframes resp2{0%,38%{opacity:0}42%,97%{opacity:1}100%{opacity:0}}
 
+/* ---- respiración con opciones (yo.respira_modos): el círculo lo mueve el JS ---- */
+.respira2{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.respira2 .respC{width:110px;height:110px;border-radius:50%;background:var(--acento);opacity:.85;transform:scale(.45)}
+.respira2 .respT{margin:6px 0 0;font-weight:600;font-size:1.15rem}
+.otrodia input{width:100%}
+
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.74</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.75</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -179,7 +185,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. Se ha acabado: falta comprarlo.", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true, "suple_solo_hoy": true, "atajos": true, "comida_solo_hoy": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.74"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. Se ha acabado: falta comprarlo.", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true, "suple_solo_hoy": true, "atajos": true, "comida_solo_hoy": true, "respira_modos": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true, "pendientes": true}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.75"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -508,6 +514,12 @@ function vHoy2() {
     h += '</ul>';
   }
   if (extras.length) h += `<details class="pend" data-k="extras"><summary>${ligero ? 'Si te ves con fuerzas' : 'Opcional'} (${extras.length})</summary><div class="sesiones">${extras.map(e => filaSesion(e, hoy, false, false)).join('')}</div></details>`;
+  if ((P.hoy || {}).pendientes) {   // lo apuntado con el «+» sin fecha o para otro día: a la vista, plegado
+    const su = S.objetivos.find(o => o.titulo === 'Tareas sueltas');
+    const pen = su ? S.tareas.filter(t => t.objetivo_id === su.id && !t.completada && (!t.fecha || t.fecha > hoy)).sort((a, b) => (a.fecha || '9').localeCompare(b.fecha || '9')) : [];
+    if (pen.length) h += `<details class="card" data-k="pendientes"><summary>📝 Pendientes <span class="chip">${pen.length}</span></summary><ul class="lista">` + pen.map(t =>
+      `<li><button class="check" data-a="toggleTarea" data-id="${t.id}">☐</button><span class="grow">${esc(t.texto)}</span>${t.fecha ? `<span class="chip">${fechaCorta(t.fecha)}</span>` : ''}<button class="mini" data-a="tareaHoy" data-id="${t.id}">hoy</button><button class="mini" data-a="borrar" data-tipo="tarea" data-id="${t.id}">🗑️</button></li>`).join('') + '</ul></details>';
+  }
   if (!ses.length && !deHoy.length && !pasos.length && !vacioTodo) h += '<p class="vacio">Nada para hoy</p>';
   h += (window.FAM_MODS || []).map(m => (m.hoy ? m.hoy() : '')).join('');
   h += cardAvisos();
@@ -1080,7 +1092,7 @@ const FORMS = {
   anadir(f) {
     let oid = num(val(f, 'objetivo_id'));
     if (!oid) { let o = S.objetivos.find(x => x.titulo === 'Tareas sueltas'); if (!o) { o = { id: nid(), titulo: 'Tareas sueltas', descripcion: '', categoria: 'general', fecha_objetivo: null }; S.objetivos.push(o); } oid = o.id; }
-    const w = val(f, 'cuando'); const fecha = w === 'hoy' ? hoyIso() : w === 'manana' ? iso(sumaDias(new Date(), 1)) : null;
+    const w = val(f, 'cuando'); const fecha = w === 'hoy' ? hoyIso() : w === 'manana' ? iso(sumaDias(new Date(), 1)) : w === 'fecha' ? (val(f, 'dia') || null) : null;
     S.tareas.push({ id: nid(), objetivo_id: oid, texto: val(f, 'texto'), enlace: null, fecha, completada: false, fecha_completado: null });
     $('#anadir').hidden = true; f.reset(); toast('Añadido');
   },
@@ -1093,6 +1105,15 @@ document.addEventListener('submit', e => {
 function abrirAnadir() {
   const f = $('#formAnadir');
   f.querySelector('[name=objetivo_id]').innerHTML = '<option value="">Tareas sueltas</option>' + opts(S.objetivos.filter(o => o.titulo !== 'Tareas sueltas').map(o => [o.id, o.titulo]), '');
+  if ((P.hoy || {}).pendientes) {   // «Otro día»: una fecha concreta
+    const sel = f.querySelector('[name=cuando]');
+    if (!f.querySelector('[name=dia]')) {
+      sel.insertAdjacentHTML('beforeend', '<option value="fecha">Otro día</option>');
+      sel.closest('.dos').insertAdjacentHTML('afterend', '<label class="otrodia" hidden>Qué día<input type="date" name="dia"></label>');
+      sel.addEventListener('change', () => { f.querySelector('.otrodia').hidden = sel.value !== 'fecha'; });
+    }
+    f.querySelector('.otrodia').hidden = sel.value !== 'fecha';
+  }
   $('#anadir').hidden = false; f.querySelector('[name=texto]').focus();
 }
 
@@ -1155,9 +1176,17 @@ const LISTA_BASE = ['Yogur natural', 'Leche', 'Huevos', 'Queso fresco', 'Copos d
 // dieta 'proteica': pollo, pavo, arroz, pescado, huevos y quinoa; sin verduras ni legumbres
 const PROT = {
   des: [['n', 'Tortilla de 3 huevos con pan tostado'], ['n', 'Avena con leche, whey y plátano'], ['n', 'Yogur griego con avena y plátano'], ['n', 'Tostadas con pavo y huevo'], ['n', 'Huevos revueltos con pavo y pan'],
+    ['n', 'Tortitas de avena, huevo y plátano'], ['n', 'Tostadas con atún y huevo duro'], ['n', 'Avena cocida con leche y plátano (porridge)'], ['n', 'Huevos a la plancha con pavo y pan'], ['n', 'Yogur griego con whey y plátano'],
+    ['n', 'Tostadas con salmón y huevo revuelto'], ['n', 'Arroz con leche casero y un yogur griego'], ['n', 'Tortilla de 2 huevos con atún y pan'], ['n', 'Batido de avena, leche, whey y plátano con tostada de pavo'],
     ['r', 'Batido de whey con leche y plátano'], ['r', 'Yogur griego con avena'], ['p', 'Plátano y tostada con miel: poco y pronto, sin nada pesado']],
-  com: [['n', 'Pollo a la plancha con arroz'], ['n', 'Pavo a la plancha con quinoa'], ['n', 'Salmón al horno con arroz'], ['n', 'Merluza a la plancha con quinoa'], ['n', 'Arroz con pollo y huevo'], ['n', 'Atún con arroz y huevo duro']],
+  com: [['n', 'Pollo a la plancha con arroz'], ['n', 'Pavo a la plancha con quinoa'], ['n', 'Salmón al horno con arroz'], ['n', 'Merluza a la plancha con quinoa'], ['n', 'Arroz con pollo y huevo'], ['n', 'Atún con arroz y huevo duro'],
+    ['n', 'Pollo al horno con limón y arroz'], ['n', 'Arroz salteado con pavo y huevo'], ['n', 'Bol de quinoa con pollo y huevo duro'], ['n', 'Bacalao al horno con arroz'], ['n', 'Hamburguesas caseras de pollo con arroz'],
+    ['n', 'Arroz a la cubana con huevo y pavo a la plancha'], ['n', 'Salmón a la plancha con quinoa'], ['n', 'Pechuga de pavo al horno con arroz'], ['n', 'Arroz con atún y huevo a la plancha'], ['n', 'Brochetas de pollo con quinoa'],
+    ['n', 'Lubina al horno con arroz'], ['n', 'Albóndigas de pavo con arroz'], ['n', 'Pollo al curry suave con arroz'], ['n', 'Bol de arroz, salmón y huevo']],
   cen: [['n', 'Pescado blanco a la plancha con arroz'], ['n', 'Tortilla francesa de 3 huevos con pavo'], ['n', 'Pollo a la plancha con quinoa'], ['n', 'Salmón a la plancha con arroz'], ['n', 'Revuelto de huevos con atún'],
+    ['n', 'Merluza al vapor con quinoa'], ['n', 'Tortilla de atún con pan'], ['n', 'Pavo a la plancha con arroz'], ['n', 'Huevos a la plancha con pavo y pan'], ['n', 'Dorada al horno con arroz'],
+    ['n', 'Bol de quinoa con atún y huevo duro'], ['n', 'Pechuga de pollo al horno con arroz'], ['n', 'Revuelto de huevos con pavo y pan'], ['n', 'Bacalao a la plancha con quinoa'], ['n', 'Tortilla francesa con salmón'],
+    ['n', 'Sopa de arroz con pollo desmigado y huevo'], ['n', 'Hamburguesa casera de pavo con arroz'], ['n', 'Yogur griego con avena y una tortilla francesa'],
     ['r', 'Sándwich de pavo y huevo'], ['r', 'Tortilla francesa con atún (5 min)'], ['v', 'Arroz con pollo: hidratos la noche antes del partido']],
   lista: ['Pollo', 'Pavo', 'Huevos', 'Pescado blanco', 'Salmón', 'Atún al natural', 'Arroz', 'Quinoa', 'Copos de avena', 'Pan', 'Yogur griego', 'Leche', 'Plátanos', 'Whey', 'Creatina', 'Multivitamínico', 'Omega-3'],
 };
@@ -1275,13 +1304,39 @@ function tmpCard() {
   return `<section class="card">${tmp.nombre ? `<p class="meta">${esc(tmp.nombre)}</p>` : ''}${tmpFila()}</section>`;
 }
 // ---- accesos rápidos en Hoy (perfil con yo.atajos): temporizador libre, respirar y comida de hoy. Solo pantalla: no guardan nada ----
+// respiración guiada con opciones: [nombre, pauta, para qué, fases [texto, segundos, tamaño del círculo]]
+const RESPS = {
+  calma: ['Calmarme', '4-6', 'Estrés o nervios: sueltas el aire más despacio de lo que lo coges', [['Inspira', 4, 1], ['Suelta', 6, .45]]],
+  foco: ['Centrarme', '4-4-4-4', 'Antes de una reunión, una charla o el partido', [['Inspira', 4, 1], ['Aguanta', 4, 1], ['Suelta', 4, .45], ['Aguanta', 4, .45]]],
+  dormir: ['Dormir', '4-7-8', 'Ya en la cama, para bajar revoluciones', [['Inspira', 4, 1], ['Aguanta', 7, 1], ['Suelta', 8, .45]]],
+};
+let RESP = null, RMODO = 'calma', respInt = null;
+function respPinta() {
+  if (!RESP) { clearInterval(respInt); respInt = null; return; }
+  const rest = RESP.fin - Date.now();
+  if (rest <= 0) { RESP = null; clearInterval(respInt); respInt = null; toast('Respiración hecha'); F.render(true); return; }
+  const el = document.querySelector('.respC'); if (!el) return;
+  const fases = RESPS[RESP.modo][3]; const tot = fases.reduce((a, x) => a + x[1], 0);
+  const seg = (Date.now() - RESP.ini) / 1000; let t = seg % tot, i = 0; while (t >= fases[i][1]) { t -= fases[i][1]; i++; }
+  const clave = Math.floor(seg / tot) + '|' + i;
+  if (el.dataset.f !== clave) { el.dataset.f = clave; el.style.transition = 'transform ' + Math.max(.3, fases[i][1] - t) + 's ease-in-out'; el.style.transform = 'scale(' + fases[i][2] + ')'; }
+  const tx = document.querySelector('.respT'), rs = document.querySelector('.respR');
+  if (tx) tx.textContent = fases[i][0] + ' · ' + Math.ceil(fases[i][1] - t);
+  if (rs) rs.textContent = 'Quedan ' + mmss(rest);
+}
+function respCard() {
+  if (RESP) { setTimeout(respPinta, 30); return `<section class="card respira2"><i class="respC"></i><p class="respT">&nbsp;</p><span class="meta respR"></span><p class="meta">${esc(RESPS[RESP.modo][0])} · ${RESPS[RESP.modo][1]}</p><button class="btn peque gris" data-a="respFin">Parar</button></section>`; }
+  return '<section class="card"><ul class="lista">' + Object.keys(RESPS).map(k => `<li><button class="check" data-a="respModo" data-m="${k}">${RMODO === k ? '◉' : '○'}</button><span class="grow"><b>${RESPS[k][0]}</b> · ${RESPS[k][1]}<br><span class="meta">${RESPS[k][2]}</span></span></li>`).join('') +
+    `</ul><div class="fila tmpfila">${[1, 3, 5].map(m => `<button class="btn peque${m === 1 ? '' : ' gris'}" data-a="respIni" data-n="${m}">${m} min</button>`).join('')}</div></section>`;
+}
 let HERR = ''; const AT = Array.isArray(Y.atajos) ? Y.atajos : TMP;   // yo.atajos: true (minutos del temporizador del perfil) o su propia lista, p. ej. [25, 10, 5]
 function atajos() {
   if (!Y.atajos) return '';
   const b = (k, t) => `<button class="${HERR === k ? 'on' : ''}" data-a="atajo" data-h="${k}">${t}</button>`;
   let h = `<div class="atajos">${AT.length ? b('tmp', '⏱ Tiempo') : ''}${b('resp', '🌬️ Respirar')}${Y.comida ? b('com', (prot ? '🍗' : '🥗') + ' Comida') : ''}</div>`;
   if (HERR === 'tmp' && !tmp) h += `<section class="card"><div class="fila tmpfila">${AT.map(m => `<button class="btn peque${m === AT[0] ? '' : ' gris'}" data-a="atajoTmp" data-n="${m}">${m} min</button>`).join('')}</div></section>`;
-  if (HERR === 'resp') h += '<section class="card respira"><i></i><p><span class="r1">Inspira · 4</span><span class="r2">Suelta · 6</span></p><span class="meta">Sigue el círculo un minuto.</span></section>';
+  if (HERR === 'resp' && Y.respira_modos) h += respCard();
+  else if (HERR === 'resp') h += '<section class="card respira"><i></i><p><span class="r1">Inspira · 4</span><span class="r2">Suelta · 6</span></p><span class="meta">Sigue el círculo un minuto.</span></section>';
   if (HERR === 'com') h += comidaCard();
   return h;
 }
@@ -1326,6 +1381,9 @@ window.FAM_MODS.push({
     tmpFin() { tmp = null; tmpGuarda(); return 'sin-guardar'; },
     toggleRitual(d) { const k = 'r' + d.i + '|' + hoyIso(); const g = S().registros; if (g[k]) delete g[k]; else g[k] = 1; },
     otraComida() { rot += 1; return 'sin-guardar'; },
+    respModo(d) { RMODO = d.m; return 'sin-guardar'; },
+    respIni(d) { RESP = { modo: RMODO, ini: Date.now(), fin: Date.now() + parseInt(d.n, 10) * 60000 }; clearInterval(respInt); respInt = setInterval(respPinta, 200); return 'sin-guardar'; },
+    respFin() { RESP = null; return 'sin-guardar'; },
     copiarLista() { F.copiarTexto('Lista de la compra:\n' + L_LISTA.map(x => '- ' + x).join('\n')).then(ok => toast(ok ? 'Lista copiada' : 'No se pudo copiar')); return 'sin-guardar'; },
     preguntar() {
       const hoy = hoyIso(); const idx = idxDia(new Date()); const ci = S().checkins[hoy];
