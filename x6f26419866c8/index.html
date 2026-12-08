@@ -139,12 +139,13 @@ details.pend .lista li>.grow{flex:0 0 100%}
 
 .estado .sue{background:rgba(255,255,255,.08);border:1px solid var(--borde);border-radius:12px;padding:9px 10px;color:inherit;font-size:.9rem}.estado .sue.on{background:var(--acento);border-color:var(--acento);color:#fff;font-weight:600}
 .estado.dos .meta{flex:0 0 100%}.estado.dos button{flex:1;width:auto}
+details.plegado>summary{font-weight:600}details.plegado[open]>summary{margin-bottom:8px}
 
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.51</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.52</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -157,7 +158,7 @@ details.pend .lista li>.grow{flex:0 0 100%}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": []}, "repaso_max": 15}; window.FAM_VER = "1.51"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": []}, "repaso_max": 15}; window.FAM_VER = "1.52"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -340,14 +341,14 @@ function filaSesion(e, fecha, prox, cargado) {
   }).join('') + '</ul>' : '';
   const dur = alt ? alt.duracion_min : e.duracion_min;
   const detalle = alt ? alt.detalle : e.detalle;
-  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}" data-k="s${e.id}"${prox ? ' open' : ''}><summary><button class="cir${!ok && sinEmpezar(e, fecha) ? ' fut' : ''}" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button><span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${(P.hoy || {}).v2 && !alt && e.ejercicios.length ? `<span class="chip">${e.ejercicios.length} pasos ›</span>` : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${pasos}${(window.FAM_MODS || []).map(m => (m.sesExtra ? m.sesExtra(e, fecha) : '')).join('')}${AVISOS && e.hora ? `<div class="edfila"><button class="ed" data-a="icsSes" data-id="${e.id}">📅 recordar</button><a class="ed" href="#sesion/${e.id}">editar</a></div>` : `<a class="ed" href="#sesion/${e.id}">editar</a>`}</details>`;
+  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}" data-k="s${e.id}"${prox && !(P.hoy || {}).v2 ? ' open' : ''}><summary><button class="cir${!ok && sinEmpezar(e, fecha) ? ' fut' : ''}" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button><span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${(P.hoy || {}).v2 && !alt && e.ejercicios.length ? `<span class="chip">${e.ejercicios.length} pasos ›</span>` : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${pasos}${(window.FAM_MODS || []).map(m => (m.sesExtra ? m.sesExtra(e, fecha) : '')).join('')}${AVISOS && e.hora ? `<div class="edfila"><button class="ed" data-a="icsSes" data-id="${e.id}">📅 recordar</button><a class="ed" href="#sesion/${e.id}">editar</a></div>` : `<a class="ed" href="#sesion/${e.id}">editar</a>`}</details>`;
 }
 function cardManana(hoy, ahora) {
   if (ahora < 20 * 60) return '';
   const items = (S.manana || [])[(idxDia(new Date()) + 1) % 7] || [];
   if (!items.length) return '';
   const hechos = items.filter((_, i) => S.registros['m' + i + '|' + hoy]).length;
-  return `<details class="card manana" data-k="manana"${hechos < items.length ? ' open' : ''}><summary>🎒 Mañana listo <span class="chip">${hechos}/${items.length}</span></summary><ul class="lista">` + items.map((t, i) => {
+  return `<details class="card manana" data-k="manana"${hechos < items.length && !(P.hoy || {}).v2 ? ' open' : ''}><summary>🎒 Mañana listo <span class="chip">${hechos}/${items.length}</span></summary><ul class="lista">` + items.map((t, i) => {
     const o = S.registros['m' + i + '|' + hoy];
     return `<li class="${o ? 'hecho' : ''}"><button class="check" data-a="toggleManana" data-i="${i}">${o ? '☑' : '☐'}</button><span class="grow">${esc(t)}</span></li>`;
   }).join('') + '</ul></details>';
@@ -744,11 +745,29 @@ const NAV_DE = { familia: 'hoy', elegir: 'hoy', sesion: 'planning', objetivo: 'o
 function navLista() { return P.nav || Object.keys(NAV).filter(k => P.modulos.includes(k)).concat(['mas']); }
 let abiertos = {};
 document.addEventListener('toggle', e => { const k = e.target && e.target.dataset && e.target.dataset.k; if (k) abiertos[k] = e.target.open; }, true);
+// pantallas largas: cada bloque con título pasa a ser un desplegable cerrado (si hay más de uno)
+const PLEGAR = ['objetivo', 'programa', 'historial', 'ajustes', 'formacion'];
+function plegarVista(pre) {
+  const v = $('#vista'); const pares = [];
+  Array.from(v.children).forEach(el => {
+    if (el.tagName === 'SECTION' && el.classList.contains('card') && el.firstElementChild && el.firstElementChild.tagName === 'H3') pares.push([el.firstElementChild, el, true]);
+    else if (el.tagName === 'H2' && el.nextElementSibling && el.nextElementSibling.classList.contains('card') && el.nextElementSibling.tagName !== 'DETAILS') pares.push([el, el.nextElementSibling, false]);
+  });
+  if (pares.length < 2) return;
+  pares.forEach(([tit, caja, dentro], i) => {
+    const d = document.createElement('details'); d.className = (dentro ? caja.className : 'card') + ' plegado'; d.dataset.k = 'pl' + pre + i;
+    const su = document.createElement('summary'); su.innerHTML = tit.innerHTML; d.appendChild(su);
+    caja.parentNode.insertBefore(d, dentro ? caja : tit); tit.remove();
+    if (dentro || caja.tagName === 'UL') { if (dentro) { while (caja.firstChild) d.appendChild(caja.firstChild); caja.remove(); } else { caja.classList.remove('card'); d.appendChild(caja); } }
+    else { while (caja.firstChild) d.appendChild(caja.firstChild); caja.remove(); }
+  });
+}
 function ruta() { const [n, a, b] = (location.hash.slice(1) || 'hoy').split('/'); return [n, a, b]; }
 function render(keepScroll) {
   const y = window.scrollY; const [n, a, b] = ruta();
   const f = RUTAS[n] || vHoy;
   $('#vista').innerHTML = f(a, b);
+  if (PLEGAR.includes(n)) plegarVista(n + (a || ''));
   document.querySelectorAll('#vista details[data-k]').forEach(d => { if (d.dataset.k in abiertos) d.open = abiertos[d.dataset.k]; });
   const nav = navLista().filter(k => k === 'mas' || (NAV[k] && P.modulos.includes(k)));
   const pend = P.modulos.includes('repaso') ? Math.min(tarjetasPendientes().length, repasoRestante()) : 0;
