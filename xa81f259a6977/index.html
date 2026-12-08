@@ -166,7 +166,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.64</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.65</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -179,7 +179,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole", "diario"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5]}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true, "v2": true, "fab_arriba": true}, "tema": "pizarra", "acento": "#34d399", "plan_auto": "eric.json"}; window.FAM_VER = "1.64"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole", "diario"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5]}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true, "v2": true, "fab_arriba": true}, "tema": "pizarra", "acento": "#34d399", "plan_auto": "eric.json"}; window.FAM_VER = "1.65"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -408,7 +408,7 @@ function notificar(titulo, cuerpo, tag) {
   if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(titulo, o)).catch(directo); else directo();
 }
 function ticAvisos() {   // avisa de los bloques de hoy al llegar su hora (solo con la app abierta o en segundo plano reciente)
-  if (!AVISOS || avisosEstado() !== 'granted') return;
+  if (!AVISOS || avisosEstado() !== 'granted' || S.avisos_app === false) return;   // apagados a mano: avisa solo el calendario (evita el aviso doble)
   const hoy = hoyIso(); const now = ahoraMin(); let v = {};
   try { v = JSON.parse(localStorage.getItem(KEY + '_avisos') || '{}'); } catch (e) {}
   if (v.f !== hoy) v = { f: hoy, ids: [] };
@@ -434,10 +434,11 @@ function icsDescargar(nombre, eventos) {
 function cardAvisos() {
   if (!AVISOS) return '';
   const st = avisosEstado();
-  const boton = st === 'granted' ? '<button class="btn peque gris" data-a="avisosProbar">Probar aviso</button>'
+  const app = S.avisos_app !== false;
+  const boton = st === 'granted' ? `<button class="btn peque${app ? '' : ' gris'}" data-a="avisosApp">Avisos de la app: ${app ? 'sí' : 'no'}</button>${app ? '<button class="btn peque gris" data-a="avisosProbar">Probar aviso</button>' : ''}`
     : st === 'default' ? '<button class="btn peque" data-a="avisosPedir">Activar avisos</button>'
       : `<span class="meta">${st === 'denied' ? 'Avisos bloqueados en los ajustes del navegador' : 'Este navegador no tiene avisos'}</span>`;
-  return `<details class="card" data-k="avisos"><summary>🔔 Avisos${st === 'granted' ? ' <span class="chip">activos</span>' : ''}</summary><div class="fila pie">${boton}<button class="btn peque gris" data-a="icsSemana">📅 Semana al calendario</button></div><p class="meta">Con la app cerrada solo avisa el calendario.</p></details>`;
+  return `<details class="card" data-k="avisos"><summary>🔔 Avisos${st === 'granted' ? ` <span class="chip">${app ? 'app' : 'solo calendario'}</span>` : ''}</summary><div class="fila pie">${boton}<button class="btn peque gris" data-a="icsSemana">📅 Semana al calendario</button></div><p class="meta">Con la app cerrada solo avisa el calendario. Si ya tienes la semana en el calendario, pon «Avisos de la app: no» para que no te lleguen dos veces.</p></details>`;
 }
 function cardFamilia(idx) {
   const f = S.familia; if (!f || !(f.personas || []).length) return '';
@@ -947,13 +948,14 @@ const ACCIONES = {
   tareaHoy(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) { t.fecha = hoyIso(); toast('Pasada a hoy'); } },
   tareaQuitar(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) { t.fecha = null; toast('Quitada de Hoy: sigue en su meta'); } },
   avisosPedir() { if ('Notification' in window) Notification.requestPermission().then(r => { toast(r === 'granted' ? 'Avisos activados' : 'Avisos no permitidos'); render(true); }); return 'sin-guardar'; },
+  avisosApp() { S.avisos_app = S.avisos_app === false; toast(S.avisos_app ? 'Avisos de la app activados' : 'Avisos de la app apagados: avisa el calendario'); },
   avisosProbar() { notificar('Mi día', 'Así llegan los avisos', 'prueba'); toast('Aviso enviado'); return 'sin-guardar'; },
   icsSes(d) { const e = sesion(num(d.id)); if (e && e.hora) { icsDescargar('recordatorio.ics', [icsEvento('s' + e.id + '-' + hoyIso(), e.etiq || e.titulo, hoyIso(), e.hora, e.duracion_min, false)]); toast('Ábrelo con el calendario'); } return 'sin-guardar'; },
   icsSemana() {
     const lunes = sumaDias(new Date(), -idxDia(new Date()));
     const ev = S.planning.filter(e => !e.aparcada && e.hora && e.tipo !== 'bonus').map(e => icsEvento('s' + e.id, e.etiq || e.titulo, iso(sumaDias(lunes, e.dia)), e.hora, e.duracion_min, true));
     if (!ev.length) { toast('No hay bloques con hora'); return 'sin-guardar'; }
-    icsDescargar('mi_semana.ics', ev); toast('Ábrelo con el calendario'); return 'sin-guardar';
+    icsDescargar('mi_semana.ics', ev); S.avisos_app = false; toast('Ábrelo con el calendario. Los avisos de la app quedan apagados');
   },
   tareaManana(d) { const t = S.tareas.find(x => x.id === num(d.id)); if (t) { t.fecha = iso(sumaDias(new Date(), 1)); toast('Para mañana'); } },
   progQuitar(d) { const p = programa(num(d.id)); if (p) { p.en_hoy = false; toast('Quitado de Hoy'); } },
