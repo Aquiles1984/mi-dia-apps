@@ -135,12 +135,13 @@ body.t-pizarra{--fondo:#2b3448;--tarjeta:#1e2536;--borde:#3a4662;--suave:#9ba7c6
 body.t-pizarra{padding-bottom:170px}
 .tmpfila{padding:6px 0 10px}
 .lista.supl li{flex-wrap:wrap}.lista.supl .sdesc{flex:0 0 100%;padding-left:38px;margin-top:-2px;text-decoration:none}
+details.pend .lista li>.grow{flex:0 0 100%}
 
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.45</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.46</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -153,7 +154,7 @@ body.t-pizarra{padding-bottom:170px}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. Se ha acabado: falta comprarlo.", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.45"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. Se ha acabado: falta comprarlo.", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.46"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -444,7 +445,7 @@ function vHoy2() {
   if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
   if (ci) h += `<div class="pills">${pillRacha()}<button class="pill modo" data-a="checkinEditar">${ENER[ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ''}</button>${ligero ? '<span class="pill">🌙 Día ligero</span>' : ''}</div>`;
   else h += `<div class="estado"><span class="grow meta">¿Cómo vas?</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button><label class="interruptor"><input type="checkbox" id="nochemala"> ${(P.hoy || {}).dormi_bien ? 'Dormí bien' : 'Dormí mal'}</label></div>`;
-  if (pend.length) h += `<details class="pend" data-k="pend"><summary>Pendientes (${pend.length})</summary><ul class="lista card">${pend.map(t => `<li><span class="grow">${esc(t.texto)}</span><button class="chip" data-a="tareaHoy" data-id="${t.id}">Hoy</button><button class="chip" data-a="tareaManana" data-id="${t.id}">Mañana</button><button class="chip" data-a="tareaQuitar" data-id="${t.id}">Quitar</button></li>`).join('')}</ul></details>`;
+  if (pend.length) h += `<details class="pend" data-k="pend"><summary>Pendientes (${pend.length})</summary><ul class="lista card">${pend.map(t => `<li><span class="grow">${esc(t.texto)}${objetivo(t.objetivo_id) ? `<br><span class="meta">${esc(objetivo(t.objetivo_id).titulo)} · desde ${esc(fechaCorta(t.fecha))}</span>` : ''}</span><button class="chip" data-a="tareaHoy" data-id="${t.id}">Hoy</button><button class="chip" data-a="tareaManana" data-id="${t.id}">Mañana</button><button class="chip" data-a="tareaQuitar" data-id="${t.id}">Quitar</button></li>`).join('')}</ul></details>`;
   if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
   if (nTarj) h += `<a class="aviso" href="#repaso">🧠 ${nTarj} tarjeta${nTarj > 1 ? 's' : ''}</a>`;
   h += (window.FAM_MODS || []).map(m => (m.hoyArriba ? m.hoyArriba() : '')).join('');
