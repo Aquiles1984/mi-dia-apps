@@ -144,7 +144,7 @@ details.pend .lista li>.grow{flex:0 0 100%}
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.49</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.50</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -157,7 +157,7 @@ details.pend .lista li>.grow{flex:0 0 100%}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.49"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.50"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -448,7 +448,7 @@ function vHoy2() {
   let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
   if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
   if (ci) h += `<div class="pills">${pillRacha()}<button class="pill modo" data-a="checkinEditar">${ENER[ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ci.reg ? ' · dormí regular' : ''}</button>${ligero ? '<span class="pill">🌙 Día ligero</span>' : ''}</div>`;
-  else h += `<div class="estado dos"><span class="grow meta">¿Cómo has dormido?</span><button class="sue${SUENO === 'mal' ? ' on' : ''}" data-a="sueno" data-v="mal">😴 Mal</button><button class="sue${SUENO === 'reg' ? ' on' : ''}" data-a="sueno" data-v="reg">😐 Regular</button><button class="sue${SUENO === 'bien' ? ' on' : ''}" data-a="sueno" data-v="bien">🙂 Bien</button></div><div class="estado dos"><span class="grow meta">¿Y de energía? Toca una y queda guardado</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div>`;
+  else h += `<div class="estado dos"><span class="grow meta">¿Cómo has dormido?</span>${(P.hoy || {}).dormi_bien ? '' : `<button class="sue${SUENO === 'mal' ? ' on' : ''}" data-a="sueno" data-v="mal">😴 Mal</button>`}<button class="sue${SUENO === 'reg' ? ' on' : ''}" data-a="sueno" data-v="reg">😐 Regular</button><button class="sue${SUENO === 'bien' ? ' on' : ''}" data-a="sueno" data-v="bien">🙂 Bien</button></div><div class="estado dos"><span class="grow meta">¿Y de energía? Toca una y queda guardado</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div>`;
   if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
   if (nTarj) h += `<a class="aviso" href="#repaso">🧠 ${nTarj} tarjeta${nTarj > 1 ? 's' : ''}</a>`;
   h += (window.FAM_MODS || []).map(m => (m.hoyArriba ? m.hoyArriba() : '')).join('');
