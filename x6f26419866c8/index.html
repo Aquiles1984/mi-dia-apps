@@ -140,7 +140,7 @@ body.t-pizarra{padding-bottom:170px}
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.40</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.41</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -153,7 +153,7 @@ body.t-pizarra{padding-bottom:170px}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": []}, "repaso_max": 15}; window.FAM_VER = "1.40"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": []}, "repaso_max": 15}; window.FAM_VER = "1.41"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -1142,9 +1142,12 @@ function supleCard(plegado) {
   if (!SUPL.length) return '';
   const h = S().suplementos[hoyIso()] || [];
   // cada suplemento: «Nombre|qué es»; se marca como el resto de listas de la app
-  const filas = SUPL.map((t, i) => { const [n, d] = String(t).split('|'); const o = h.includes(i); return `<li class="${o ? 'hecho' : ''}"><button class="check" data-a="supTap" data-i="${i}">${o ? '☑' : '☐'}</button><span class="grow">${esc(n)}</span>${d ? `<span class="meta sdesc">${esc(d)}</span>` : ''}</li>`; }).join('');
+  // «Nombre|qué es|días» (días opcional: 0=lunes … 6=domingo; sin días = todos). El índice i no cambia aunque hoy no toque
+  const dia = idxDia(new Date()); const toca = t => { const ds = String(t).split('|')[2]; return !ds || ds.split(',').map(Number).includes(dia); };
+  const hoyS = SUPL.map((t, i) => ({ t, i })).filter(x => toca(x.t)); if (!hoyS.length) return '';
+  const filas = hoyS.map(({ t, i }) => { const [n, d] = String(t).split('|'); const o = h.includes(i); return `<li class="${o ? 'hecho' : ''}"><button class="check" data-a="supTap" data-i="${i}">${o ? '☑' : '☐'}</button><span class="grow">${esc(n)}</span>${d ? `<span class="meta sdesc">${esc(d)}</span>` : ''}</li>`; }).join('');
   const cuerpo = `<ul class="lista supl">${filas}</ul><p class="meta">Marca lo que te has tomado hoy. Se guarda solo y mañana empieza de cero.</p>`;
-  const chip = `<span class="chip">${h.length}/${SUPL.length}</span>`;
+  const chip = `<span class="chip">${hoyS.filter(x => h.includes(x.i)).length}/${hoyS.length}</span>`;
   return plegado ? `<details class="card" data-k="supl"><summary>💊 Suplementos de hoy ${chip}</summary>${cuerpo}</details>` : `<section class="card"><h3>💊 Suplementos de hoy ${chip}</h3>${cuerpo}</section>`;
 }
 // ---- peso: un registro por día (S.peso[fecha] = kg) ----
