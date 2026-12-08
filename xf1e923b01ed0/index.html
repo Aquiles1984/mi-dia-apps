@@ -151,12 +151,22 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 .barra-limpia.t-pizarra .top{padding:10px 16px}.barra-limpia.t-pizarra .fab{margin:0 0 0 14px}
 /* bloque fijo informativo (hoy.sin_contador): punto en vez de círculo para marcar */
 .cir.fijo{border:0;display:flex;align-items:center;justify-content:center}.cir.fijo::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--suave);opacity:.7}
+/* accesos rápidos de Hoy (yo.atajos) */
+.atajos{display:flex;gap:8px;margin:12px 0}.atajos button{flex:1;min-width:0;font:inherit;font-size:.88rem;padding:10px 6px;border-radius:14px;border:1px solid var(--borde);background:rgba(255,255,255,.06);color:var(--texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atajos button.on{border-color:var(--acento);background:rgba(255,255,255,.12)}
+.respira{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.respira i{width:110px;height:110px;border-radius:50%;background:var(--acento);opacity:.85;animation:resp 10s ease-in-out infinite}
+.respira p{position:relative;height:1.5em;width:100%;margin:6px 0 0;font-weight:600}.respira p span{position:absolute;left:0;right:0}
+.respira .r1{animation:resp1 10s linear infinite}.respira .r2{animation:resp2 10s linear infinite}
+@keyframes resp{0%{transform:scale(.45)}40%{transform:scale(1)}100%{transform:scale(.45)}}
+@keyframes resp1{0%,38%{opacity:1}42%,97%{opacity:0}100%{opacity:1}}
+@keyframes resp2{0%,38%{opacity:0}42%,97%{opacity:1}100%{opacity:0}}
 
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.62</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.63</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -169,7 +179,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. Se ha acabado: falta comprarlo.", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true, "suple_solo_hoy": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.62"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. Se ha acabado: falta comprarlo.", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true, "suple_solo_hoy": true, "atajos": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.63"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -1242,6 +1252,17 @@ function tmpCard() {
   if (!tmp) return '';
   return `<section class="card">${tmp.nombre ? `<p class="meta">${esc(tmp.nombre)}</p>` : ''}${tmpFila()}</section>`;
 }
+// ---- accesos rápidos en Hoy (perfil con yo.atajos): temporizador libre, respirar y comida de hoy. Solo pantalla: no guardan nada ----
+let HERR = '';
+function atajos() {
+  if (!Y.atajos) return '';
+  const b = (k, t) => `<button class="${HERR === k ? 'on' : ''}" data-a="atajo" data-h="${k}">${t}</button>`;
+  let h = `<div class="atajos">${TMP.length ? b('tmp', '⏱ Tiempo') : ''}${b('resp', '🌬️ Respirar')}${Y.comida ? b('com', (prot ? '🍗' : '🥗') + ' Comida') : ''}</div>`;
+  if (HERR === 'tmp' && !tmp) h += `<section class="card"><div class="fila tmpfila">${TMP.map(m => `<button class="btn peque${m === TMP[0] ? '' : ' gris'}" data-a="atajoTmp" data-n="${m}">${m} min</button>`).join('')}</div></section>`;
+  if (HERR === 'resp') h += '<section class="card respira"><i></i><p><span class="r1">Inspira · 4</span><span class="r2">Suelta · 6</span></p><span class="meta">Sigue el círculo un minuto.</span></section>';
+  if (HERR === 'com') h += comidaCard();
+  return h;
+}
 let diaPintado = hoyIso();
 function tic() {
   if (Y.dia_nuevo && hoyIso() !== diaPintado) { diaPintado = hoyIso(); F.render(true); }   // cambio de día con la app abierta: se repinta limpio
@@ -1265,7 +1286,7 @@ function vYo() {
 
 window.FAM_MODS.push({
   defaults: { suplementos: {}, peso: {} },
-  hoyArriba: () => tmpCard(),
+  hoyArriba: () => tmpCard() + atajos(),
   sesExtra: (e, fecha) => tmpSes(e, fecha),
   hoy: () => supleCard(true),
   forms: {
@@ -1276,6 +1297,8 @@ window.FAM_MODS.push({
   acciones: {
     aguaTap(d) { const h = hoyIso(); const n = parseInt(d.n, 10); const a = S().agua; a[h] = (a[h] || 0) === n ? n - 1 : n; },
     supTap(d) { const h = hoyIso(); const i = parseInt(d.i, 10); const s = S().suplementos; const a = s[h] || []; s[h] = a.includes(i) ? a.filter(x => x !== i) : a.concat(i); if (!s[h].length) delete s[h]; },
+    atajo(d) { HERR = HERR === d.h ? '' : d.h; return 'sin-guardar'; },
+    atajoTmp(d) { const m = parseInt(d.n, 10); tmp = { min: m, fin: Date.now() + m * 60000, pausa: null, ses: null, nombre: '' }; tmpGuarda(); HERR = ''; return 'sin-guardar'; },
     tmpIni(d) { const m = parseInt(d.n, 10); const e = d.ses ? S().planning.find(x => x.id === parseInt(d.ses, 10)) : null; tmp = { min: m, fin: Date.now() + m * 60000, pausa: null, ses: e ? e.id : null, nombre: e ? (e.etiq || e.titulo) : '' }; tmpGuarda(); return 'sin-guardar'; },
     tmpPausa() { if (tmp) { if (tmp.pausa != null) { tmp.fin = Date.now() + tmp.pausa; tmp.pausa = null; } else tmp.pausa = tmpResta(); tmpGuarda(); } return 'sin-guardar'; },
     tmpFin() { tmp = null; tmpGuarda(); return 'sin-guardar'; },
