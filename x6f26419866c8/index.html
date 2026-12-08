@@ -166,7 +166,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.66</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.67</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -179,7 +179,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": []}, "repaso_max": 15, "hoy": {"elegir": false, "cargado": false, "v2": true}, "tema": "pizarra", "acento": "#f472b6", "plan_auto": "nora.json"}; window.FAM_VER = "1.66"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": []}, "repaso_max": 15, "hoy": {"elegir": false, "cargado": false, "v2": true}, "tema": "pizarra", "acento": "#f472b6", "plan_auto": "nora.json"}; window.FAM_VER = "1.67"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -371,6 +371,16 @@ function filaSesion(e, fecha, prox, cargado) {
 // «Mañana listo»: lista base de los días laborables (S.manana_base, si el plan la trae) + lo propio de cada día (S.manana[i])
 const hayBase = () => Array.isArray(S.manana_base);
 function mananaDe(i) { return (hayBase() && i < 5 ? S.manana_base : []).concat((S.manana || [])[i] || []); }
+// si la lista cambia con casillas ya marcadas esta noche, las marcas siguen a su texto (no a su posición)
+function conMarcasManana(fn) {
+  const hoy = hoyIso(), i = (idxDia(new Date()) + 1) % 7, antes = mananaDe(i);
+  const marcados = antes.filter((_, k) => S.registros['m' + k + '|' + hoy]);
+  fn();
+  const ahora = mananaDe(i);
+  if (JSON.stringify(antes) === JSON.stringify(ahora)) return;
+  antes.forEach((_, k) => { delete S.registros['m' + k + '|' + hoy]; });
+  ahora.forEach((t, k) => { if (marcados.includes(t)) S.registros['m' + k + '|' + hoy] = 1; });
+}
 function cardManana(hoy, ahora) {
   if (ahora < 20 * 60) return '';
   const items = mananaDe((idxDia(new Date()) + 1) % 7);
@@ -878,8 +888,10 @@ function aplicarPlan(pl) {
     S[col] = S[col].filter(y => !(H[col + y.id] !== undefined && !ids.has(y.id)));
     cambios += antes - S[col].length;
   });
-  if (Array.isArray(pl.manana) && pl.manana.length === 7) { N.manana = huella(JSON.stringify(pl.manana)); if (H.manana !== N.manana) S.manana = pl.manana; }
-  if (Array.isArray(pl.manana_base)) { N.manana_base = huella(JSON.stringify(pl.manana_base)); if (H.manana_base !== N.manana_base) S.manana_base = pl.manana_base; }
+  conMarcasManana(() => {
+    if (Array.isArray(pl.manana) && pl.manana.length === 7) { N.manana = huella(JSON.stringify(pl.manana)); if (H.manana !== N.manana) S.manana = pl.manana; }
+    if (Array.isArray(pl.manana_base)) { N.manana_base = huella(JSON.stringify(pl.manana_base)); if (H.manana_base !== N.manana_base) S.manana_base = pl.manana_base; }
+  });
   S.plan_h = N; S.sig = Math.max(S.sig || 0, pl.sig || 0, 100000);   // los ids creados en el móvil no chocan con los del plan
   return cambios;
 }
@@ -1050,7 +1062,7 @@ const FORMS = {
     }
     toast('Hecho');
   },
-  manana(f) { if (hayBase()) S.manana_base = val(f, 'base').split('\n').map(x => x.trim()).filter(Boolean); S.manana = DIAS.map((_, i) => val(f, 'd' + i).split('\n').map(x => x.trim()).filter(Boolean)); toast('Guardado'); },
+  manana(f) { conMarcasManana(() => { if (hayBase()) S.manana_base = val(f, 'base').split('\n').map(x => x.trim()).filter(Boolean); S.manana = DIAS.map((_, i) => val(f, 'd' + i).split('\n').map(x => x.trim()).filter(Boolean)); }); toast('Guardado'); },
   prompt(f, id) {
     const d = { titulo: val(f, 'titulo'), herramienta: val(f, 'herramienta'), texto: val(f, 'texto'), etiquetas: val(f, 'etiquetas'), nota: val(f, 'nota') };
     if (num(id)) Object.assign(S.prompts.find(p => p.id === num(id)), d); else S.prompts.push(Object.assign({ id: nid() }, d));
