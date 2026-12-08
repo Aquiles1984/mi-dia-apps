@@ -138,7 +138,7 @@ body.t-pizarra{padding-bottom:170px}
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.34</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.35</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -151,7 +151,7 @@ body.t-pizarra{padding-bottom:170px}
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true}}; window.FAM_VER = "1.34"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true}}; window.FAM_VER = "1.35"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -760,6 +760,7 @@ function render(keepScroll) {
     p.innerHTML = '<small>Racha</small><b>🔥 ' + rc + '</b>';
     let t = $('#tira'); if (!t) { t = document.createElement('div'); t.id = 'tira'; top.appendChild(t); }
     t.textContent = 'Semana completada ' + semanaPct() + '%';
+    const h1 = $('#vista > h1'); if (h1 && h1.textContent.trim() === titulo) h1.hidden = true;   // el título ya está en la barra
   }
   if (n === 'ajustes') {
     const el = $('#almacen');
