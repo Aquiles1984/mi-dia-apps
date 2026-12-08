@@ -166,7 +166,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.63</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.64</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -179,7 +179,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.63"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": []}}; window.FAM_VER = "1.64"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -1527,12 +1527,12 @@ function tmpCard() {
   return `<section class="card">${tmp.nombre ? `<p class="meta">${esc(tmp.nombre)}</p>` : ''}${tmpFila()}</section>`;
 }
 // ---- accesos rápidos en Hoy (perfil con yo.atajos): temporizador libre, respirar y comida de hoy. Solo pantalla: no guardan nada ----
-let HERR = '';
+let HERR = ''; const AT = Array.isArray(Y.atajos) ? Y.atajos : TMP;   // yo.atajos: true (minutos del temporizador del perfil) o su propia lista, p. ej. [25, 10, 5]
 function atajos() {
   if (!Y.atajos) return '';
   const b = (k, t) => `<button class="${HERR === k ? 'on' : ''}" data-a="atajo" data-h="${k}">${t}</button>`;
-  let h = `<div class="atajos">${TMP.length ? b('tmp', '⏱ Tiempo') : ''}${b('resp', '🌬️ Respirar')}${Y.comida ? b('com', (prot ? '🍗' : '🥗') + ' Comida') : ''}</div>`;
-  if (HERR === 'tmp' && !tmp) h += `<section class="card"><div class="fila tmpfila">${TMP.map(m => `<button class="btn peque${m === TMP[0] ? '' : ' gris'}" data-a="atajoTmp" data-n="${m}">${m} min</button>`).join('')}</div></section>`;
+  let h = `<div class="atajos">${AT.length ? b('tmp', '⏱ Tiempo') : ''}${b('resp', '🌬️ Respirar')}${Y.comida ? b('com', (prot ? '🍗' : '🥗') + ' Comida') : ''}</div>`;
+  if (HERR === 'tmp' && !tmp) h += `<section class="card"><div class="fila tmpfila">${AT.map(m => `<button class="btn peque${m === AT[0] ? '' : ' gris'}" data-a="atajoTmp" data-n="${m}">${m} min</button>`).join('')}</div></section>`;
   if (HERR === 'resp') h += '<section class="card respira"><i></i><p><span class="r1">Inspira · 4</span><span class="r2">Suelta · 6</span></p><span class="meta">Sigue el círculo un minuto.</span></section>';
   if (HERR === 'com') h += comidaCard();
   return h;
@@ -1544,7 +1544,7 @@ function tic() {
   if (tmpResta() <= 0) { const m = tmp.min; tmp = null; tmpGuarda(); tmpAviso(); toast('⏱ ' + m + ' minutos: hecho'); F.render(true); return; }
   document.querySelectorAll('.tmpCuenta').forEach(el => { el.textContent = mmss(tmpResta()); });
 }
-if (TMP.length || Y.dia_nuevo) { setInterval(tic, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tic(); }); }
+if (TMP.length || Y.dia_nuevo || Y.atajos) { setInterval(tic, 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tic(); }); }
 
 function vYo() {
   let fichas = '';
@@ -1555,7 +1555,7 @@ function vYo() {
   if (!F.P.tema) return '<h1>Yo</h1>' + menteCard() + (Y.agua === false ? '' : aguaCard()) + (Y.comida ? comidaCard() : '') + supleCard() + pesoCard() + (Y.cuerpo ? cuerpoCard() : '');
   // con tema: cada tarjeta es un desplegable, cerrado al entrar
   const plegar = (html, k) => String(html || '').replace(/^<section class="card([^"]*)"><h3>([\s\S]*?)<\/h3>/, `<details class="card$1" data-k="${k}"><summary>$2</summary>`).replace(/<\/section>$/, '</details>');
-  return fichas + plegar(menteCard(), 'yoMente') + (Y.agua === false ? '' : plegar(aguaCard(), 'yoAgua')) + (Y.comida ? plegar(comidaCard(), 'yoComida') : '') + (Y.suple_solo_hoy ? '' : supleCard(true)) + plegar(pesoCard(), 'yoPeso') + (Y.cuerpo ? plegar(cuerpoCard(), 'yoCuerpo') : '');
+  return fichas + plegar(menteCard(), 'yoMente') + (Y.agua === false ? '' : plegar(aguaCard(), 'yoAgua')) + (Y.comida && !Y.comida_solo_hoy ? plegar(comidaCard(), 'yoComida') : '') + (Y.suple_solo_hoy ? '' : supleCard(true)) + plegar(pesoCard(), 'yoPeso') + (Y.cuerpo ? plegar(cuerpoCard(), 'yoCuerpo') : '');
 }
 
 window.FAM_MODS.push({
