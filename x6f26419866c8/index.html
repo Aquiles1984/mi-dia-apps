@@ -140,12 +140,19 @@ details.pend .lista li>.grow{flex:0 0 100%}
 .estado .sue{background:rgba(255,255,255,.08);border:1px solid var(--borde);border-radius:12px;padding:9px 10px;color:inherit;font-size:.9rem}.estado .sue.on{background:var(--acento);border-color:var(--acento);color:#fff;font-weight:600}
 .estado.dos .meta{flex:0 0 100%}.estado.dos button{flex:1;width:auto}
 details.plegado>summary{font-weight:600}details.plegado[open]>summary{margin-bottom:8px}
+/* ---- perfil con hoy.fab_arriba: el «+» sube a la barra superior (no tapa filas) y las tarjetas respiran un poco más ---- */
+.fab-arriba.t-pizarra .fab{position:static;flex:none;width:44px;height:44px;font-size:1.6rem;box-shadow:none;margin:0 0 10px 14px}
+body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.fab-arriba .marca{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fab-arriba details.ses{margin:10px 0}.fab-arriba details.ses summary{gap:10px;padding:15px 0}
+.fab-arriba details.ses .t{min-width:0;overflow-wrap:anywhere}.fab-arriba details.ses .chip,.fab-arriba details.ses .d{flex:none;white-space:nowrap}
+.fab-arriba .card{margin:12px 0}.fab-arriba .lista li{gap:10px}
 
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.56</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.57</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -158,7 +165,7 @@ details.plegado>summary{font-weight:600}details.plegado[open]>summary{margin-bot
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": []}, "repaso_max": 15, "hoy": {"elegir": false, "cargado": false, "v2": true}, "tema": "pizarra", "acento": "#f472b6", "plan_auto": "nora.json"}; window.FAM_VER = "1.56"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": []}, "repaso_max": 15, "hoy": {"elegir": false, "cargado": false, "v2": true}, "tema": "pizarra", "acento": "#f472b6", "plan_auto": "nora.json"}; window.FAM_VER = "1.57"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -1058,6 +1065,7 @@ window.FAM = {
     document.title = P.nombre + ' · Mi día';
     document.documentElement.style.setProperty('--acento', P.acento || P.color);
     if (P.tema) document.body.classList.add('t-' + P.tema);
+    if ((P.hoy || {}).fab_arriba) document.body.classList.add('fab-arriba');   // el «+» va en la barra de arriba y no tapa contenido
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
