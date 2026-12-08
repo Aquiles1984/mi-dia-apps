@@ -172,7 +172,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.77</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.78</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -185,7 +185,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. Se ha acabado: falta comprarlo.", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true, "suple_solo_hoy": true, "atajos": true, "comida_solo_hoy": true, "respira_modos": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true, "pendientes": true, "hechas_plegadas": true}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.77"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. En pausa hasta comprarlo.|-", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true, "suple_solo_hoy": true, "atajos": true, "comida_solo_hoy": true, "respira_modos": true, "suple_arriba": true, "tmp_para_hecho": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true, "pendientes": true, "hechas_plegadas": true, "adelanto_min": 15}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.78"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -252,7 +252,7 @@ function siguientePaso(p) { return p.pasos.find(s => !s.completado); }
 function tarjetasPendientes(pid) {
   const hoy = hoyIso(); const out = [];
   S.programas.forEach(p => {
-    if (pid ? p.id !== pid : !p.en_hoy) return;
+    if (pid ? p.id !== pid : (!p.en_hoy && !P.repaso_todo)) return;
     if ((objetivo(p.objetivo_id) || {}).pausado) return;
     p.tarjetas.forEach(c => { if (c.proxima <= hoy) out.push({ p, c }); });
   });
@@ -282,7 +282,7 @@ function agendaSemana() {
 
 // ---------- vistas ----------
 const ahoraMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
-const desdeMin = e => { const ad = ((P.hoy || {}).adelanto || {})[e.etiq || e.titulo] || 0; return minDe(e.hora) - ad; };
+const desdeMin = e => { const ad = ((P.hoy || {}).adelanto || {})[e.etiq || e.titulo] || (P.hoy || {}).adelanto_min || 0; return minDe(e.hora) - ad; };
 const desdeTxt = e => { const m = desdeMin(e); return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
 const sinEmpezar = (e, fecha) => fecha === hoyIso() && minDe(e.hora) !== null && desdeMin(e) > ahoraMin();
 const minDe = h => { if (!h) return null; const [a, b] = h.split(':').map(Number); return a * 60 + b; };
@@ -373,7 +373,7 @@ function filaSesion(e, fecha, prox, cargado) {
   }).join('') + '</ul>' : '';
   const dur = alt ? alt.duracion_min : e.duracion_min;
   const detalle = alt ? alt.detalle : e.detalle;
-  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}" data-k="s${e.id}"${prox && !(P.hoy || {}).v2 ? ' open' : ''}><summary>${info ? '<span class="cir fijo" aria-hidden="true"></span>' : `<button class="cir${!ok && sinEmpezar(e, fecha) ? ' fut' : ''}" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button>`}<span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${(P.hoy || {}).v2 && !alt && e.ejercicios.length ? `<span class="chip">${e.ejercicios.length} pasos ›</span>` : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${pasos}${cursoSes(e)}${(window.FAM_MODS || []).map(m => (m.sesExtra ? m.sesExtra(e, fecha) : '')).join('')}${AVISOS && e.hora ? `<div class="edfila"><button class="ed" data-a="icsSes" data-id="${e.id}">📅 recordar</button><a class="ed" href="#sesion/${e.id}">editar</a></div>` : `<a class="ed" href="#sesion/${e.id}">editar</a>`}</details>`;
+  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}" data-k="s${e.id}"${prox && !(P.hoy || {}).v2 ? ' open' : ''}><summary>${info ? '<span class="cir fijo" aria-hidden="true"></span>' : `<button class="cir${!ok && sinEmpezar(e, fecha) ? ' fut' : ''}" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button>`}<span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${(P.hoy || {}).v2 && !alt && e.ejercicios.length ? `<span class="chip">${e.ejercicios.length} ${e.ejercicios.length === 1 ? 'paso' : 'pasos'} ›</span>` : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${pasos}${cursoSes(e)}${(window.FAM_MODS || []).map(m => (m.sesExtra ? m.sesExtra(e, fecha) : '')).join('')}${AVISOS && e.hora ? `<div class="edfila"><button class="ed" data-a="icsSes" data-id="${e.id}">📅 recordar</button><a class="ed" href="#sesion/${e.id}">editar</a></div>` : `<a class="ed" href="#sesion/${e.id}">editar</a>`}</details>`;
 }
 // sesión ligada a un curso (e.programa_id): enseña su siguiente paso dentro de la propia sesión
 function cursoSes(e) {
@@ -535,7 +535,8 @@ function vHoy2() {
   if (nOk) h += `<details class="pend" data-k="hechas"><summary>✓ Hecho (${nOk})</summary>${sesOk.length ? '<div class="sesiones">' + sesOk.map(e => filaSesion(e, hoy, false, false)).join('') + '</div>' : ''}${tarOk.length ? '<ul class="lista card">' + tarOk.map(filaT).join('') + '</ul>' : ''}${hechoExtra}</details>`;
   h += cardAvisos();
   const enl = (P.enlaces || []).map(([t, u]) => `<a class="btn peque gris" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
-  if (enl || ACCIONES.preguntar) h += `<div class="fila pie centrar">${enl}${ACCIONES.preguntar ? '<button class="btn peque gris" data-a="preguntar">Copiar mi día para Claude</button>' : ''}</div>`;
+  const copiarDia = ACCIONES.preguntar && (P.hoy || {}).copiar_dia !== false;
+  if (enl || copiarDia) h += `<div class="fila pie centrar">${enl}${copiarDia ? '<button class="btn peque gris" data-a="preguntar">Copiar mi día para Claude</button>' : ''}</div>`;
   if ((P.hoy || {}).barra_limpia) h += `<p class="meta" style="text-align:center;opacity:.55;margin:14px 0 0">v${esc(window.FAM_VER || '')}</p>`;   // la versión, discreta, al final de Hoy
   return h;
 }
@@ -698,6 +699,9 @@ function vHistorial() {
   S.tareas.filter(t => t.completada && t.fecha_completado).forEach(t => items.push([t.fecha_completado, '✓', t.texto]));
   S.programas.forEach(p => p.pasos.filter(x => x.completado && x.fecha_completado).forEach(x => items.push([x.fecha_completado, '📚', x.titulo])));
   Object.keys(S.registros).forEach(k => { const m = /^s(\d+)\|(\d{4}-\d\d-\d\d)$/.exec(k); if (m) { const e = sesion(num(m[1])); if (e) items.push([m[2], '●', e.etiq || e.titulo]); } });
+  S.planning.forEach(e => { const p0 = (e.ejercicios || [])[0]; if (!p0) return;
+    Object.keys(S.registros).forEach(k => { if (k.indexOf(p0.id + '|') !== 0) return; const f = k.slice(String(p0.id).length + 1);
+      if (/^\d{4}-\d\d-\d\d$/.test(f) && !S.registros['s' + e.id + '|' + f] && e.ejercicios.every(x => S.registros[x.id + '|' + f])) items.push([f, '●', e.etiq || e.titulo]); }); });
   const rc = racha(diasActivos()); const lunes = sumaDias(new Date(), -idxDia(new Date())); const act = diasActivos();
   let semana = 0; for (let i = 0; i < 7; i++) if (act.has(iso(sumaDias(lunes, i)))) semana++;
   const resumen = (P.hoy || {}).barra_limpia ? '' : `<div class="metas"><div class="meta-card"><b>${rc.n}</b><span>racha</span></div><div class="meta-card"><b>${rc.mejor}</b><span>mejor</span></div><div class="meta-card"><b>${semana}/7</b><span>esta semana</span></div></div>`;
@@ -763,7 +767,7 @@ function vRepaso(arg) {
   if (!cola.length && todas.length) return h + `<p class="vacio">🎉 Hecho por hoy<br><span class="meta">Quedan ${todas.length} para otro día</span></p>`;
   if (!cola.length) {
     const prox = []; S.programas.forEach(p => p.tarjetas.forEach(c => prox.push(c.proxima))); prox.sort();
-    return h + `<p class="vacio">🎉 Nada pendiente.${prox.length ? ' Próxima tarjeta: ' + fechaCorta(prox.find(x => x > hoyIso()) || prox[0]) + '.' : ''}</p>`;
+    return h + `<p class="vacio">🎉 Nada pendiente.${prox.some(x => x > hoyIso()) ? ' Próxima tarjeta: ' + fechaCorta(prox.find(x => x > hoyIso())) + '.' : ''}</p>`;
   }
   const { p, c } = cola[0];
   h += `<p class="meta">${esc(p.titulo)} · quedan ${cola.length}</p><article class="card tarjeta"><div class="pregunta">${esc(c.pregunta)}</div>`;
@@ -1242,6 +1246,7 @@ function aguaCard() {
   return `<section class="card"><h3>💧 Agua</h3><div class="fila">${[1, 2, 3].map(i => `<button class="gota${i <= n ? ' on' : ''}" data-a="aguaTap" data-n="${i}">💧</button>`).join('')}<span class="meta">${n}/3</span></div></section>`;
 }
 function comidaCard() {
+  const menu = F.menuHoy ? F.menuHoy() : ''; if (menu) return menu;   // quien tiene menús semanales ve su menú real
   const idx = idxDia(new Date()); const cargado = S().modo[hoyIso()] === 'cargado';
   const partido = Y.dias_partido.includes(idx), vispera = Y.dias_partido.includes((idx + 1) % 7), entreno = Y.dias_entreno.includes(idx);
   const filas = [['Desayuno', elige(L_DES, partido ? 'p' : cargado ? 'r' : 'n', 0)], ['Comida', elige(L_COM, 'n', 2)], ['Cena', elige(L_CEN, vispera ? 'v' : cargado ? 'r' : 'n', 4)]];
@@ -1270,6 +1275,12 @@ function supleCard(plegado) {
   const cuerpo = `<ul class="lista supl">${filas}</ul><p class="meta">Marca lo que te has tomado hoy. Se guarda solo y mañana empieza de cero.</p>`;
   const chip = `<span class="chip">${hoyS.filter(x => h.includes(x.i)).length}/${hoyS.length}</span>`;
   return plegado ? `<details class="card" data-k="supl"><summary>💊 Suplementos de hoy ${chip}</summary>${cuerpo}</details>` : `<section class="card"><h3>💊 Suplementos de hoy ${chip}</h3>${cuerpo}</section>`;
+}
+// por la mañana, y hasta que estén todos marcados, los suplementos salen arriba del todo (flag yo.suple_arriba)
+function supleArriba() {
+  if (!Y.suple_arriba || !SUPL.length || new Date().getHours() >= 12) return false;
+  const h = S().suplementos[hoyIso()] || []; const dia = idxDia(new Date());
+  return SUPL.some((t, i) => { const ds = String(t).split('|')[2]; return (!ds || ds.split(',').map(Number).includes(dia)) && !h.includes(i); });
 }
 // ---- peso: un registro por día (S.peso[fecha] = kg) ----
 const kg = n => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -1304,7 +1315,7 @@ const tmpFila = () => `<div class="fila tmpfila"><span class="grow">⏱ <b class
 function tmpSes(e, fecha) {
   // un bloque puede traer sus propios minutos (e.temporizador), p. ej. estudio en bloques de 25
   const lista = e.temporizador || (e.categoria === 'entrenamiento' ? TMP : []);
-  if (!lista.length || fecha !== hoyIso() || !(e.ejercicios || []).length) return '';
+  if (!lista.length || fecha !== hoyIso() || !(e.ejercicios || []).length || F.soloInfo(e)) return '';
   if (tmp) return tmp.ses === e.id ? tmpFila() : '';
   const d = e.temporizador ? lista[0] : (e.duracion_min || lista[0]); const otras = lista.filter(m => m !== d);
   return `<div class="fila tmpfila"><button class="btn peque" data-a="tmpIni" data-n="${d}" data-ses="${e.id}">⏱ Empezar ${d} min</button>${otras.map(m => `<button class="btn peque gris" data-a="tmpIni" data-n="${m}" data-ses="${e.id}">${m}</button>`).join('')}</div>`;
@@ -1354,6 +1365,7 @@ function atajos() {
 let diaPintado = hoyIso();
 function tic() {
   if (Y.dia_nuevo && hoyIso() !== diaPintado) { diaPintado = hoyIso(); F.render(true); }   // cambio de día con la app abierta: se repinta limpio
+  if (tmp && tmp.ses && Y.tmp_para_hecho) { const e = S().planning.find(x => x.id === tmp.ses); if (e && F.sesHecha(e, hoyIso())) { tmp = null; tmpGuarda(); F.render(true); return; } }   // bloque marcado como hecho: el reloj se para solo
   if (!tmp || tmp.pausa != null) return;
   if (tmpResta() <= 0) { const m = tmp.min; tmp = null; tmpGuarda(); tmpAviso(); toast('⏱ ' + m + ' minutos: hecho'); F.render(true); return; }
   document.querySelectorAll('.tmpCuenta').forEach(el => { el.textContent = mmss(tmpResta()); });
@@ -1374,9 +1386,9 @@ function vYo() {
 
 window.FAM_MODS.push({
   defaults: { suplementos: {}, peso: {} },
-  hoyArriba: () => tmpCard() + atajos(),
+  hoyArriba: () => (supleArriba() ? supleCard(true) : '') + tmpCard() + atajos(),
   sesExtra: (e, fecha) => tmpSes(e, fecha),
-  hoy: () => supleCard(true),
+  hoy: () => (supleArriba() ? '' : supleCard(true)),
   forms: {
     peso(f) { const v = parseFloat(String(F.val(f, 'kg')).replace(',', '.')); if (!(v >= 30 && v <= 200)) { toast('Peso no válido'); return 'sin-guardar'; } S().peso[hoyIso()] = Math.round(v * 10) / 10; toast('Peso guardado'); },
   },

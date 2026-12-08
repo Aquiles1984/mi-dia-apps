@@ -1,4 +1,4 @@
-const C='fam-nora-fb5a3419ce';
+const C='fam-nora-25b6dbe6b2';
 const A=['./','index.html','manifest.webmanifest','icon-0d2f49e0-180.png','icon-0d2f49e0-192.png','icon-0d2f49e0-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('fam-nora-')&&x!==C).map(x=>caches.delete(x)))));self.clients.claim();});
