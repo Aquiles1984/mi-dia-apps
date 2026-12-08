@@ -149,12 +149,14 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 .fab-arriba .card{margin:12px 0}.fab-arriba .lista li{gap:10px}
 /* perfil con hoy.barra_limpia: la barra superior queda en una sola fila (título + «+») */
 .barra-limpia.t-pizarra .top{padding:10px 16px}.barra-limpia.t-pizarra .fab{margin:0 0 0 14px}
+/* bloque fijo informativo (hoy.sin_contador): punto en vez de círculo para marcar */
+.cir.fijo{border:0;display:flex;align-items:center;justify-content:center}.cir.fijo::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--suave);opacity:.7}
 
 </style>
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.59</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.60</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -167,7 +169,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. Se ha acabado: falta comprarlo.", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.59"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [2, 4], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. Se ha acabado: falta comprarlo.", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.60"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -274,6 +276,9 @@ function txtEj(x) {
   const sem = Math.max(0, Math.round((lun(hoyIso()) - lun(x.prog.desde)) / (7 * 864e5)));
   return String(x.texto).replace('{n}', Math.min(x.prog.tope, x.prog.base + x.prog.paso * sem));
 }
+// perfil con hoy.sin_contador: Hoy no lleva contador ni barra, y los bloques fijos son solo informativos (no se marcan ni cuentan)
+const SIN_CONT = !!(P.hoy || {}).sin_contador;
+const soloInfo = e => SIN_CONT && e.tipo === 'fijo';
 function sesHecha(e, fecha) {
   if (S.registros['s' + e.id + '|' + fecha]) return true;
   return e.ejercicios.length > 0 && e.ejercicios.every(x => S.registros[x.id + '|' + fecha]);
@@ -338,11 +343,11 @@ function metasSemana() {
 }
 function semanaPct() {
   let t = 0, h = 0;
-  agendaSemana().forEach(l => l.forEach(e => { if (e.cancelada || e.tipo === 'bonus') return; t++; if (sesHecha(e, e.fecha)) h++; }));
+  agendaSemana().forEach(l => l.forEach(e => { if (e.cancelada || e.tipo === 'bonus' || soloInfo(e)) return; t++; if (sesHecha(e, e.fecha)) h++; }));
   return t ? Math.round(100 * h / t) : 0;
 }
 function filaSesion(e, fecha, prox, cargado) {
-  const ok = sesHecha(e, fecha);
+  const info = soloInfo(e); const ok = !info && sesHecha(e, fecha);
   const alt = cargado && e.alt ? e.alt : null;
   const pasos = !alt && e.ejercicios.length ? '<ul class="lista">' + e.ejercicios.map(x => {
     const o = S.registros[x.id + '|' + fecha];
@@ -350,7 +355,7 @@ function filaSesion(e, fecha, prox, cargado) {
   }).join('') + '</ul>' : '';
   const dur = alt ? alt.duracion_min : e.duracion_min;
   const detalle = alt ? alt.detalle : e.detalle;
-  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}" data-k="s${e.id}"${prox && !(P.hoy || {}).v2 ? ' open' : ''}><summary><button class="cir${!ok && sinEmpezar(e, fecha) ? ' fut' : ''}" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button><span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${(P.hoy || {}).v2 && !alt && e.ejercicios.length ? `<span class="chip">${e.ejercicios.length} pasos ›</span>` : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${pasos}${(window.FAM_MODS || []).map(m => (m.sesExtra ? m.sesExtra(e, fecha) : '')).join('')}${AVISOS && e.hora ? `<div class="edfila"><button class="ed" data-a="icsSes" data-id="${e.id}">📅 recordar</button><a class="ed" href="#sesion/${e.id}">editar</a></div>` : `<a class="ed" href="#sesion/${e.id}">editar</a>`}</details>`;
+  return `<details class="ses${ok ? ' hecho' : ''}${prox ? ' prox' : ''}" data-k="s${e.id}"${prox && !(P.hoy || {}).v2 ? ' open' : ''}><summary>${info ? '<span class="cir fijo" aria-hidden="true"></span>' : `<button class="cir${!ok && sinEmpezar(e, fecha) ? ' fut' : ''}" data-a="toggleSes" data-id="${e.id}" aria-label="Hecho">${ok ? '✓' : ''}</button>`}<span class="h">${esc(e.hora || '')}</span><span class="t">${esc(alt ? alt.etiq : (e.etiq || e.titulo))}</span>${e.puntual ? '<span class="chip">puntual</span>' : ''}${(P.hoy || {}).v2 && !alt && e.ejercicios.length ? `<span class="chip">${e.ejercicios.length} pasos ›</span>` : ''}${dur ? `<span class="d">${dur}′</span>` : ''}</summary>${pasos}${(window.FAM_MODS || []).map(m => (m.sesExtra ? m.sesExtra(e, fecha) : '')).join('')}${AVISOS && e.hora ? `<div class="edfila"><button class="ed" data-a="icsSes" data-id="${e.id}">📅 recordar</button><a class="ed" href="#sesion/${e.id}">editar</a></div>` : `<a class="ed" href="#sesion/${e.id}">editar</a>`}</details>`;
 }
 function cardManana(hoy, ahora) {
   if (ahora < 20 * 60) return '';
@@ -455,8 +460,8 @@ function vHoy2() {
   const nTarj = P.modulos.includes('repaso') ? Math.min(tarjetasPendientes().length, repasoRestante()) : 0;
   const vacioTodo = !S.objetivos.length && !S.planning.length;
   const ENER = ['', '🪫 poca energía', '😐 energía normal', '🔋 buena energía'];
-  let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
-  if (ses.length) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
+  let h = `<header class="hoyhead"><h1>${DIAS[idx]} ${new Date().getDate()}</h1>${ses.length && !SIN_CONT ? `<span class="prog">${hechas}/${ses.length}</span>` : ''}</header>`;
+  if (ses.length && !SIN_CONT) h += `<div class="barra"><i style="width:${Math.round(100 * hechas / ses.length)}%"></i></div>`;
   if (ci) h += `<div class="pills">${(P.hoy || {}).barra_limpia ? '' : pillRacha()}<button class="pill modo" data-a="checkinEditar">${ENER[ci.energia]}${ci.noche ? ' · dormí mal' : ci.bien ? ' · dormí bien' : ci.reg ? ' · dormí regular' : ''}</button>${ligero ? '<span class="pill">🌙 Día ligero</span>' : ''}</div>`;
   else h += `<div class="estado dos"><span class="grow meta">¿Cómo has dormido?</span>${(P.hoy || {}).dormi_bien ? '' : `<button class="sue${SUENO === 'mal' ? ' on' : ''}" data-a="sueno" data-v="mal">😴 Mal</button>`}<button class="sue${SUENO === 'reg' ? ' on' : ''}" data-a="sueno" data-v="reg">😐 Regular</button><button class="sue${SUENO === 'bien' ? ' on' : ''}" data-a="sueno" data-v="bien">🙂 Bien</button></div><div class="estado dos"><span class="grow meta">¿Y de energía? Toca una y queda guardado</span><button class="emo" data-a="checkin" data-e="1">🪫</button><button class="emo" data-a="checkin" data-e="2">😐</button><button class="emo" data-a="checkin" data-e="3">🔋</button></div>`;
   if (vacioTodo) h += '<a class="aviso" href="#ajustes">📥 Importa tu copia</a>';
@@ -1058,7 +1063,7 @@ function abrirAnadir() {
 // ---------- API para módulos y arranque ----------
 window.FAM = {
   get S() { return S; }, P, nid, esc, opts, iso, hoyIso, sumaDias, fechaCorta, fechaDe, idxDia, toast, num, val, guardar, render,
-  ACCIONES, FORMS, RUTAS, semanaPct, pillRacha, racha, diasActivos, enlaceHtml, objetivo, DIAS, copiarTexto, senales, sesHecha, minDe, agendaSemana, metasSemana, MSG_SENAL,
+  ACCIONES, FORMS, RUTAS, soloInfo, semanaPct, pillRacha, racha, diasActivos, enlaceHtml, objetivo, DIAS, copiarTexto, senales, sesHecha, minDe, agendaSemana, metasSemana, MSG_SENAL,
   iniciar() {
     (window.FAM_MODS || []).forEach(m => {
       Object.assign(RUTAS, m.rutas || {}); Object.assign(ACCIONES, m.acciones || {});
@@ -1275,7 +1280,7 @@ window.FAM_MODS.push({
     copiarLista() { F.copiarTexto('Lista de la compra:\n' + L_LISTA.map(x => '- ' + x).join('\n')).then(ok => toast(ok ? 'Lista copiada' : 'No se pudo copiar')); return 'sin-guardar'; },
     preguntar() {
       const hoy = hoyIso(); const idx = idxDia(new Date()); const ci = S().checkins[hoy];
-      const ses = F.agendaSemana()[idx].filter(e => !e.cancelada); const hechas = ses.filter(e => F.sesHecha(e, hoy)).length;
+      const ses = F.agendaSemana()[idx].filter(e => !e.cancelada && !F.soloInfo(e)); const hechas = ses.filter(e => F.sesHecha(e, hoy)).length;
       const txt = `Soy ${F.P.nombre}${S().contexto ? ' (' + S().contexto + ')' : ''}. Hoy es ${DIAS[idx]}. ` +
         `Energía: ${ci ? ['', 'baja', 'normal', 'buena'][ci.energia] : 'sin dato'}${ci && ci.noche ? ', dormí mal' : ci && ci.bien ? ', dormí bien' : ci && ci.reg ? ', dormí regular' : ''}. ` +
         `Día ${S().modo[hoy] === 'cargado' ? 'cargado' : 'normal'}; llevo ${hechas} de ${ses.length} cosas. Necesito ayuda con: `;
