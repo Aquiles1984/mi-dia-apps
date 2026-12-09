@@ -172,7 +172,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.86</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.87</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -185,7 +185,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "planning", "compras", "menus", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 25, 35], "atajos": true, "tmp_para_hecho": true, "respira_modos": true, "comida_solo_hoy": true, "respira_textos": {"calma": "Cuando voy con prisas, agobiada o algo me ha alterado: suelto el aire más despacio de lo que lo cojo", "foco": "Antes de una conversación importante, de una cita médica o de ponerme con algo que pide cabeza", "dormir": "Ya en la cama, para soltar el día y coger el sueño"}}, "hoy": {"elegir": false, "cargado": false, "v2": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true, "avisos": true, "aviso_copia": false, "hechas_plegadas": true, "copiar_dia": false}, "tema": "pizarra", "acento": "#fbbf24", "plan_auto": "isabel.json"}; window.FAM_VER = "1.86"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "planning", "compras", "menus", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 25, 35], "atajos": true, "tmp_para_hecho": true, "respira_modos": true, "comida_solo_hoy": true, "respira_textos": {"calma": "Cuando voy con prisas, agobiada o algo me ha alterado: suelto el aire más despacio de lo que lo cojo", "foco": "Antes de una conversación importante, de una cita médica o de ponerme con algo que pide cabeza", "dormir": "Ya en la cama, para soltar el día y coger el sueño"}}, "hoy": {"elegir": false, "cargado": false, "v2": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true, "avisos": true, "aviso_copia": false, "hechas_plegadas": true, "copiar_dia": false}, "tema": "pizarra", "acento": "#fbbf24", "plan_auto": "isabel.json"}; window.FAM_VER = "1.87"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -1555,7 +1555,7 @@ function comidaCard() {
   const menu = F.menuHoy ? F.menuHoy() : ''; if (menu) return menu;   // quien tiene menús semanales ve su menú real
   const idx = idxDia(new Date()); const cargado = S().modo[hoyIso()] === 'cargado';
   const partido = Y.dias_partido.includes(idx), vispera = Y.dias_partido.includes((idx + 1) % 7), entreno = Y.dias_entreno.includes(idx);
-  const filas = [['Desayuno', elige(L_DES, partido ? 'p' : cargado ? 'r' : 'n', 0)], ['Comida', elige(L_COM, 'n', 2)], ['Cena', elige(L_CEN, vispera ? 'v' : cargado ? 'r' : 'n', 4)]];
+  const filas = [['Desayuno', elige(L_DES, partido ? 'p' : cargado ? 'r' : 'n', 0)], ['Comida', elige(L_COM, 'n', 2)], ['Cena', elige(L_CEN, vispera ? 'v' : cargado ? 'r' : 'n', 4)]].filter(x => !(Y.sin_cena && x[0] === 'Cena'));   // flag yo.sin_cena: sin sugerencia de cena
   return `<section class="card"><h3>${prot ? '🍗' : '🥗'} Comida</h3><ul class="lista">${filas.map(([n, t]) => `<li><span class="meta">${n}</span><span class="grow">${esc(t)}</span></li>`).join('')}</ul>
     ${entreno ? `<p class="meta">Día de entreno: ${prot ? 'plátano y yogur' : 'fruta y yogur'} 1 h antes.</p>` : ''}
     <div class="fila"><button class="btn peque gris" data-a="otraComida">↻ Otras</button><button class="btn peque gris" data-a="copiarLista">Copiar lista de la compra</button></div></section>`;
