@@ -172,7 +172,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.83</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.84</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -185,7 +185,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole", "diario"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5], "tmp_para_hecho": true}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true, "v2": true, "fab_arriba": true, "fijos_info": true, "hechas_plegadas": true, "copiar_dia": false}, "tema": "pizarra", "acento": "#34d399", "plan_auto": "eric.json", "repaso_todo": true}; window.FAM_VER = "1.83"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole", "diario"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5], "tmp_para_hecho": true}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true, "v2": true, "fab_arriba": true, "fijos_info": true, "hechas_plegadas": true, "copiar_dia": false}, "tema": "pizarra", "acento": "#34d399", "plan_auto": "eric.json", "repaso_todo": true}; window.FAM_VER = "1.84"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -1332,6 +1332,7 @@ const RESPS = {
   foco: ['Centrarme', '4-4-4-4', 'Antes de una reunión, una charla o el partido', [['Inspira', 4, 1], ['Aguanta', 4, 1], ['Suelta', 4, .45], ['Aguanta', 4, .45]]],
   dormir: ['Dormir', '4-7-8', 'Ya en la cama, para bajar revoluciones', [['Inspira', 4, 1], ['Aguanta', 7, 1], ['Suelta', 8, .45]]],
 };
+Object.keys(Y.respira_textos || {}).forEach(k => { if (RESPS[k]) RESPS[k][2] = Y.respira_textos[k]; });   // cada perfil puede tener sus propias frases
 let RESP = null, RMODO = 'calma', respInt = null;
 function respPinta() {
   if (!RESP) { clearInterval(respInt); respInt = null; return; }
