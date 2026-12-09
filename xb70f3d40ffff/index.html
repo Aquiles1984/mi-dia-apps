@@ -172,7 +172,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.79</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Isabel <small class="ver">v1.80</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -185,7 +185,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "compras", "menus", "yo", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [10, 15, 25], "atajos": true, "tmp_para_hecho": true}, "hoy": {"elegir": false, "cargado": false, "v2": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true, "avisos": true, "aviso_copia": false, "hechas_plegadas": true, "copiar_dia": false}, "tema": "pizarra", "acento": "#fbbf24", "plan_auto": "isabel.json"}; window.FAM_VER = "1.79"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "isabel", "nombre": "Isabel", "corto": "Isabel", "color": "#fbbf24", "modulos": ["hoy", "planning", "objetivos", "compras", "menus", "yo"], "plataforma": "android", "nav": ["hoy", "planning", "compras", "menus", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "ritual": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [10, 15, 25], "atajos": true, "tmp_para_hecho": true}, "hoy": {"elegir": false, "cargado": false, "v2": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true, "avisos": true, "aviso_copia": false, "hechas_plegadas": true, "copiar_dia": false}, "tema": "pizarra", "acento": "#fbbf24", "plan_auto": "isabel.json"}; window.FAM_VER = "1.80"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -714,7 +714,7 @@ function vHistorial() {
 function copiaPendiente() { const u = S.ultima_copia; return !u || (Date.now() - new Date(u).getTime()) / 864e5 >= 7; }
 function vMas() {
   const nav = navLista();
-  const todos = [['repaso', '🧠', 'Repaso'], ['formacion', '🤖', 'Formación'], ['compras', '🛒', 'Compras'], ['menus', '🍽️', 'Menús'], ['planning', '🗓️', 'Semana'], ['objetivos', '🎯', 'Metas']];
+  const todos = [['repaso', '🧠', 'Repaso'], ['formacion', '🤖', 'Formación'], ['compras', '🛒', 'Compras'], ['menus', '🍽️', 'Menús'], ['planning', '🗓️', 'Semana'], ['yo', '🧘', 'Yo'], ['objetivos', '🎯', 'Metas']];
   const items = todos.filter(([k]) => P.modulos.includes(k) && !nav.includes(k)).concat((window.FAM_MODS || []).flatMap(m => m.mas || []));
   const pend = P.modulos.includes('repaso') ? tarjetasPendientes().length : 0;
   return '<h1>Más</h1><div class="grid-mas">' + items.concat([['historial', '📜', 'Historial'], ['manana', '🎒', 'Mañana listo'], ['ajustes', '⚙️', 'Ajustes']]).map(([k, ic, n]) =>
@@ -1411,12 +1411,17 @@ function semanaActual() {
 const filaDia = (d, n) => (d && (d.comida || d.cena) ? `<li><span class="meta">${n}</span><span class="grow">${d.comida ? '<strong>Comida:</strong> ' + esc(d.comida) : ''}${d.comida && d.cena ? '<br>' : ''}${d.cena ? '<strong>Cena:</strong> ' + esc(d.cena) : ''}</span></li>` : '');
 function menuHoy() {
   const m = semanaActual(); if (!m) return '';
-  const hoy = idxDia(new Date()); const dHoy = m.dias.find(d => d.dia === hoy);
+  const hoy = idxDia(new Date()); let dHoy = m.dias.find(d => d.dia === hoy);
+  // «otra»: cambia el plato de hoy por el del mismo día de otra semana (S.menu_cambio[fecha] = { comida: n, cena: n } semanas de salto)
+  const cam = (S().menu_cambio || {})[iso(new Date())] || {}; const todas = orden(); const iM = todas.indexOf(m);
+  const plato = t => { const o = todas[(iM + (cam[t] || 0)) % todas.length].dias.find(d => d.dia === hoy); return (o && o[t]) || (dHoy && dHoy[t]) || ''; };
+  if (dHoy) dHoy = { comida: plato('comida'), cena: plato('cena') };
+  const otras = todas.length > 1 && dHoy ? `${dHoy.comida ? '<button class="btn peque gris" data-a="menuOtra" data-t="comida">↻ Otra comida</button>' : ''}${dHoy.cena ? '<button class="btn peque gris" data-a="menuOtra" data-t="cena">↻ Otra cena</button>' : ''}` : '';
   // mañana: si hoy es domingo, el lunes de la semana siguiente
   let mM = m; if (hoy === 6) { const ms = orden(); mM = ms[(ms.indexOf(m) + 1) % ms.length]; }
   const dMan = mM.dias.find(d => d.dia === (hoy + 1) % 7);
   const f1 = filaDia(dHoy, 'Hoy'), f2 = filaDia(dMan, 'Mañana'); if (!f1 && !f2) return '';
-  return `<section class="card"><h3>🍽️ Menú de hoy <span class="chip">Semana ${m.numero}</span></h3><ul class="lista">${f1}</ul>${f2 ? `<details data-k="menuMan"><summary>Mañana</summary><ul class="lista">${f2}</ul></details>` : ''}<div class="fila"><a class="btn peque gris" href="#menus">Ver la semana</a></div></section>`;
+  return `<section class="card"><h3>🍽️ Menú de hoy <span class="chip">Semana ${m.numero}</span></h3><ul class="lista">${f1}</ul>${f2 ? `<details data-k="menuMan"><summary>Mañana</summary><ul class="lista">${f2}</ul></details>` : ''}<div class="fila">${otras}<a class="btn peque gris" href="#menus">Ver la semana</a></div></section>`;
 }
 F.menuHoy = menuHoy;
 function vMenus(a, b) {
@@ -1442,13 +1447,14 @@ function vEditar(id) {
     `<button class="btn">Guardar</button></form><button class="btn peligro" data-a="menuEliminar" data-id="${m.id}">Eliminar semana</button>`;
 }
 window.FAM_MODS.push({
-  defaults: { menus: [], menu_semana: null },
+  defaults: { menus: [], menu_semana: null, menu_cambio: {} },
   hoy: menuHoy,
   nav: { menus: ['🍽️', 'Menús'] },
   navDe: {},
   rutas: { menus: vMenus },
   acciones: {
     menuEsta(d) { S().menu_semana = { id: num(d.id), lunes: iso(lunesDe(new Date())) }; toast('Hecho: las siguientes semanas rotan solas'); },
+    menuOtra(d) { const f = iso(new Date()); const c = (S().menu_cambio || {})[f] || {}; c[d.t] = ((c[d.t] || 0) + 1) % Math.max(1, S().menus.length); S().menu_cambio = { [f]: c }; },   // solo se guarda el cambio de hoy
     menuNuevo() { const n = Math.max(0, ...S().menus.map(m => m.numero)) + 1; S().menus.push({ id: nid(), numero: n, nota: '', dias: vacioDias() }); toast('Semana ' + n + ' creada'); },
     menuEliminar(d) { if (!confirm('¿Eliminar la semana?')) return false; S().menus = S().menus.filter(m => m.id !== num(d.id)); location.hash = '#menus'; },
   },
