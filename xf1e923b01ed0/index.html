@@ -172,7 +172,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.89</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.90</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -185,7 +185,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. En pausa hasta comprarlo.|-", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true, "suple_solo_hoy": true, "atajos": true, "comida_solo_hoy": true, "respira_modos": true, "suple_arriba": true, "tmp_para_hecho": true, "sin_cena": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true, "pendientes": true, "hechas_plegadas": true, "adelanto_min": 15}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.89"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. En pausa hasta comprarlo.|-", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true, "suple_solo_hoy": true, "atajos": true, "comida_solo_hoy": true, "respira_modos": true, "suple_arriba": true, "tmp_para_hecho": true, "sin_cena": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true, "pendientes": true, "hechas_plegadas": true, "adelanto_min": 15}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.90"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -263,6 +263,7 @@ function agendaSemana() {
   const sem = [[], [], [], [], [], [], []];
   S.planning.filter(p => !p.aparcada).forEach(p => {
     const fn = iso(sumaDias(lunes, p.dia));
+    if (p.desde && fn < p.desde) return;   // bloque con fecha de inicio: antes de ese día no sale
     const ex = S.excepciones.find(x => x.planning_id === p.id && x.fecha_original === fn);
     let dest = p.dia; const e = Object.assign({}, p, { fecha: fn });
     if (ex) {
@@ -627,7 +628,7 @@ function vPlanning() {
   const hoyI = idxDia(new Date());
   let h = '<h1>Semana</h1>';
   DIAS.forEach((d, i) => {
-    const fijas = S.planning.filter(p => p.dia === i && !p.aparcada).sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99'));
+    const fijas = S.planning.filter(p => p.dia === i && !p.aparcada && !(p.desde && iso(sumaDias(new Date(), 6 - idxDia(new Date()))) < p.desde)).sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99'));
     h += `<details class="card dia${i === hoyI ? ' hoy' : ''}" data-k="dia${i}"${i === hoyI ? ' open' : ''}><summary><b>${d}</b>${i === hoyI ? ' <span class="chip">hoy</span>' : ''} <span class="meta">${fijas.length ? fijas.length + (fijas.length === 1 ? ' bloque' : ' bloques') : 'libre'}</span></summary>`;
     h += fijas.length ? '<ul class="lista">' + fijas.map(p => `<li><span class="hora">${esc(p.hora || '')}</span><a class="grow" href="#sesion/${p.id}">${esc(p.etiq || p.titulo)}</a></li>`).join('') + '</ul>' : '';
     h += `<div class="fila pie"><a class="btn peque gris" href="#sesion/nueva-${i}">＋ Añadir al ${d.toLowerCase()}</a></div></details>`;
@@ -1000,7 +1001,7 @@ const ACCIONES = {
   icsSes(d) { const e = sesion(num(d.id)); if (e && e.hora) { icsDescargar('recordatorio.ics', [icsEvento('s' + e.id + '-' + hoyIso(), e.etiq || e.titulo, hoyIso(), e.hora, e.duracion_min, false)]); toast('Ábrelo con el calendario'); } return 'sin-guardar'; },
   icsSemana() {
     const lunes = sumaDias(new Date(), -idxDia(new Date()));
-    const ev = S.planning.filter(e => !e.aparcada && e.hora && e.tipo !== 'bonus').map(e => icsEvento('s' + e.id, e.etiq || e.titulo, iso(sumaDias(lunes, e.dia)), e.hora, e.duracion_min, true));
+    const ev = S.planning.filter(e => !e.aparcada && e.hora && e.tipo !== 'bonus' && !(e.desde && hoyIso() < e.desde)).map(e => icsEvento('s' + e.id, e.etiq || e.titulo, iso(sumaDias(lunes, e.dia)), e.hora, e.duracion_min, true));
     if (!ev.length) { toast('No hay bloques con hora'); return 'sin-guardar'; }
     icsDescargar('mi_semana.ics', ev); S.avisos_app = false; toast('Ábrelo con el calendario. Los avisos de la app quedan apagados');
   },
