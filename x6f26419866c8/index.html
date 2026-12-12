@@ -172,7 +172,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.90</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Nora <small class="ver">v1.91</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -185,7 +185,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5], "tmp_para_hecho": true}, "repaso_max": 15, "hoy": {"elegir": false, "cargado": false, "v2": true, "fab_arriba": true, "fijos_info": true, "hechas_plegadas": true, "copiar_dia": false}, "tema": "pizarra", "acento": "#f472b6", "plan_auto": "nora.json", "cole": {"asignaturas": ["Organización de la atención", "Destrezas sociales", "Características y necesidades", "Apoyo psicosocial", "Apoyo a la comunicación", "Apoyo domiciliario", "Atención sanitaria", "Atención higiénica", "Primeros auxilios", "Teleasistencia", "Inglés", "Otra"]}, "repaso_todo": true}; window.FAM_VER = "1.90"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "nora", "nombre": "Nora", "corto": "Nora", "color": "#f472b6", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5], "tmp_para_hecho": true}, "repaso_max": 15, "hoy": {"elegir": false, "cargado": false, "v2": true, "fab_arriba": true, "fijos_info": true, "hechas_plegadas": true, "copiar_dia": false}, "tema": "pizarra", "acento": "#f472b6", "plan_auto": "nora.json", "cole": {"asignaturas": ["Organización de la atención", "Destrezas sociales", "Características y necesidades", "Apoyo psicosocial", "Apoyo a la comunicación", "Apoyo domiciliario", "Atención sanitaria", "Atención higiénica", "Primeros auxilios", "Teleasistencia", "Inglés", "Otra"]}, "repaso_todo": true}; window.FAM_VER = "1.91"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -237,6 +237,7 @@ function icono(cat) { return CATS[cat] || '📌'; }
 function opts(lista, sel) { return lista.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(t)}</option>`).join(''); }
 function enlaceHtml(url) {
   if (!url) return '';
+  if (/^#/.test(url)) return `<a class="enlace" href="${esc(url)}">➕</a>`;   // enlace a una pantalla de la propia app
   if (/^intent:/.test(url)) return `<a class="enlace" href="${esc(url)}">📱</a>`;   // abre una app de Android (si no está, su web)
   return `<a class="enlace" href="${esc(url)}" target="_blank" rel="noopener">${/youtu/.test(url) ? '▶️' : '🔗'}</a>`;
 }
@@ -915,7 +916,9 @@ function aplicarPlan(pl) {
       MIO[col].forEach(c => { if (loc[c] !== undefined) nuevo[c] = loc[c]; });
       if (col === 'programas') {
         (nuevo.pasos || []).forEach(s => { const l = (loc.pasos || []).find(z => z.id === s.id); if (l) { s.completado = l.completado; s.fecha_completado = l.fecha_completado; } });
-        nuevo.tarjetas = (nuevo.tarjetas || []).map(c => (loc.tarjetas || []).find(z => z.id === c.id) || c);
+        const delPlan = nuevo.tarjetas || [];
+        nuevo.tarjetas = delPlan.map(c => (loc.tarjetas || []).find(z => z.id === c.id) || c)
+          .concat((loc.tarjetas || []).filter(z => z.id > 100000 && !delPlan.some(c => c.id === z.id)));   // las tarjetas creadas en el móvil no se pierden
       }
       S[col][i] = nuevo; if (H[k] !== undefined) cambios++;
     });

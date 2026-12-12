@@ -172,7 +172,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.90</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Adrián <small class="ver">v1.91</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -185,7 +185,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. En pausa hasta comprarlo.|-", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true, "suple_solo_hoy": true, "atajos": true, "comida_solo_hoy": true, "respira_modos": true, "suple_arriba": true, "tmp_para_hecho": true, "sin_cena": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true, "pendientes": true, "hechas_plegadas": true, "adelanto_min": 15}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.90"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "adrian", "nombre": "Adrián", "corto": "Adrián", "color": "#7c93ff", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "aprender"], "plataforma": "android", "nav": ["hoy", "planning", "yo", "aprender", "mas"], "yo": {"mente": "completa", "comida": true, "cuerpo": false, "ia_boton": false, "dias_partido": [6], "dias_entreno": [], "agua": false, "dieta": "proteica", "suplementos": ["Creatina|Cada día, con el desayuno. Funciona por acumulación: también los días sin entreno.", "Proteína (whey)|Días de fuerza (lunes, miércoles, viernes): un batido después de la rutina.|0,2,4", "Multivitamínico|Cada día, una pastilla con el desayuno.", "Omega-3|Cada día, con la comida. En pausa hasta comprarlo.|-", "L-teanina|Cada día, con el desayuno, junto a la creatina y el multivitamínico.", "Magnesio|Por la noche, con la cena o antes de acostarte.", "Melatonina|Por la noche, entre 30 y 60 minutos antes de dormir."], "peso_objetivo": 70, "temporizador": [15, 25, 35], "dia_nuevo": true, "suple_solo_hoy": true, "atajos": true, "comida_solo_hoy": true, "respira_modos": true, "suple_arriba": true, "tmp_para_hecho": true, "sin_cena": true}, "hoy": {"elegir": false, "aviso_copia": false, "cargado": false, "adelanto": {"Pantallas": 60}, "v2": true, "avisos": true, "fab_arriba": true, "barra_limpia": true, "sin_contador": true, "pendientes": true, "hechas_plegadas": true, "adelanto_min": 15}, "tema": "pizarra", "acento": "#ff5a26", "plan_auto": "adrian_plan.json", "enlaces": [["⚽ App del equipo", "https://aquiles1984.github.io/app-entrenador/"]]}; window.FAM_VER = "1.91"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -237,6 +237,7 @@ function icono(cat) { return CATS[cat] || '📌'; }
 function opts(lista, sel) { return lista.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(t)}</option>`).join(''); }
 function enlaceHtml(url) {
   if (!url) return '';
+  if (/^#/.test(url)) return `<a class="enlace" href="${esc(url)}">➕</a>`;   // enlace a una pantalla de la propia app
   if (/^intent:/.test(url)) return `<a class="enlace" href="${esc(url)}">📱</a>`;   // abre una app de Android (si no está, su web)
   return `<a class="enlace" href="${esc(url)}" target="_blank" rel="noopener">${/youtu/.test(url) ? '▶️' : '🔗'}</a>`;
 }
@@ -915,7 +916,9 @@ function aplicarPlan(pl) {
       MIO[col].forEach(c => { if (loc[c] !== undefined) nuevo[c] = loc[c]; });
       if (col === 'programas') {
         (nuevo.pasos || []).forEach(s => { const l = (loc.pasos || []).find(z => z.id === s.id); if (l) { s.completado = l.completado; s.fecha_completado = l.fecha_completado; } });
-        nuevo.tarjetas = (nuevo.tarjetas || []).map(c => (loc.tarjetas || []).find(z => z.id === c.id) || c);
+        const delPlan = nuevo.tarjetas || [];
+        nuevo.tarjetas = delPlan.map(c => (loc.tarjetas || []).find(z => z.id === c.id) || c)
+          .concat((loc.tarjetas || []).filter(z => z.id > 100000 && !delPlan.some(c => c.id === z.id)));   // las tarjetas creadas en el móvil no se pierden
       }
       S[col][i] = nuevo; if (H[k] !== undefined) cambios++;
     });
