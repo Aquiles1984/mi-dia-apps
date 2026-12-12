@@ -172,7 +172,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
 </head>
 <body>
 <div class="fondo"></div>
-<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.91</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
+<header class="top"><a class="marca" href="#hoy">Eric <small class="ver">v1.92</small></a><button class="fab" data-a="abrirAnadir" aria-label="Añadir">＋</button></header>
 <main id="vista"></main>
 <nav id="nav" class="nav"></nav>
 <div id="anadir" class="modal" hidden>
@@ -185,7 +185,7 @@ body.fab-arriba.t-pizarra{padding-bottom:calc(96px + env(safe-area-inset-bottom)
   </form>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole", "diario"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5], "tmp_para_hecho": true}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true, "v2": true, "fab_arriba": true, "fijos_info": true, "hechas_plegadas": true, "copiar_dia": false}, "tema": "pizarra", "acento": "#34d399", "plan_auto": "eric.json", "repaso_todo": true}; window.FAM_VER = "1.91"; window.FAM_MODS = [];</script>
+<script>window.PERFIL = {"id": "eric", "nombre": "Eric", "corto": "Eric", "color": "#34d399", "modulos": ["hoy", "planning", "objetivos", "repaso", "yo", "cole", "diario"], "plataforma": "ios", "nav": ["hoy", "planning", "repaso", "yo", "mas"], "yo": {"mente": "ligera", "comida": false, "cuerpo": false, "ia_boton": false, "dias_partido": [], "dias_entreno": [], "agua": false, "temporizador": [15, 5], "atajos": [25, 10, 5], "tmp_para_hecho": true}, "repaso_max": 10, "hoy": {"elegir": false, "cargado": false, "dormi_bien": true, "v2": true, "fab_arriba": true, "fijos_info": true, "hechas_plegadas": true, "copiar_dia": false}, "tema": "pizarra", "acento": "#34d399", "plan_auto": "eric.json", "repaso_todo": true}; window.FAM_VER = "1.92"; window.FAM_MODS = [];</script>
 <script>
 (function () {
 'use strict';
@@ -357,9 +357,12 @@ function metasSemana() {
   const lunes = sumaDias(new Date(), -idxDia(new Date()));
   return S.objetivos.filter(o => o.meta_semanal && !o.pausado).map(o => {
     let n = 0;
-    S.planning.filter(p => p.objetivo_id === o.id && !p.aparcada).forEach(p => { if (sesHecha(p, iso(sumaDias(lunes, p.dia)))) n++; });
+    const todas = S.planning.filter(p => p.objetivo_id === o.id && !p.aparcada);
+    const vivas = todas.filter(p => !(p.desde && iso(sumaDias(lunes, p.dia)) < p.desde));   // bloques que aún no han empezado no cuentan
+    if (todas.length && !vivas.length) return null;   // meta en pausa: todos sus bloques empiezan más adelante
+    vivas.forEach(p => { if (sesHecha(p, iso(sumaDias(lunes, p.dia)))) n++; });
     return { o, n, meta: o.meta_semanal };
-  });
+  }).filter(Boolean);
 }
 function semanaPct() {
   let t = 0, h = 0;
@@ -629,7 +632,7 @@ function vPlanning() {
   const hoyI = idxDia(new Date());
   let h = '<h1>Semana</h1>';
   DIAS.forEach((d, i) => {
-    const fijas = S.planning.filter(p => p.dia === i && !p.aparcada && !(p.desde && iso(sumaDias(new Date(), 6 - idxDia(new Date()))) < p.desde)).sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99'));
+    const fijas = S.planning.filter(p => p.dia === i && !p.aparcada && !(p.desde && iso(sumaDias(new Date(), i - idxDia(new Date()))) < p.desde)).sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99'));
     h += `<details class="card dia${i === hoyI ? ' hoy' : ''}" data-k="dia${i}"${i === hoyI ? ' open' : ''}><summary><b>${d}</b>${i === hoyI ? ' <span class="chip">hoy</span>' : ''} <span class="meta">${fijas.length ? fijas.length + (fijas.length === 1 ? ' bloque' : ' bloques') : 'libre'}</span></summary>`;
     h += fijas.length ? '<ul class="lista">' + fijas.map(p => `<li><span class="hora">${esc(p.hora || '')}</span><a class="grow" href="#sesion/${p.id}">${esc(p.etiq || p.titulo)}</a></li>`).join('') + '</ul>' : '';
     h += `<div class="fila pie"><a class="btn peque gris" href="#sesion/nueva-${i}">＋ Añadir al ${d.toLowerCase()}</a></div></details>`;
@@ -747,16 +750,17 @@ function vPrograma(id) {
   const p = programa(num(id)); if (!p) return '<p class="vacio">Programa no encontrado.</p>';
   const o = objetivo(p.objetivo_id); const pr = progreso(p);
   const pend = tarjetasPendientes(p.id).length;
-  let h = `<a class="volver" href="#objetivo/${p.objetivo_id}">← ${esc(o ? o.titulo : 'Objetivo')}</a><h1>${esc(p.titulo)}</h1>
+  let h = `<a class="volver" href="#objetivo/${p.objetivo_id}">← ${esc(o ? o.titulo : 'Objetivo')}</a><h1>${esc(p.titulo)}</h1>` + (p.solo_tarjetas ? '' : `
     <div class="barra"><i style="width:${pr.pct}%"></i></div><p class="meta">${pr.h}/${pr.t} pasos · ${pr.pct}%</p>
     <label class="interruptor"><input type="checkbox" data-a="enHoy" data-id="${p.id}" ${p.en_hoy ? 'checked' : ''}> Mostrar su siguiente paso en Hoy</label>
     <h2>Pasos</h2><section class="card"><ul class="lista">` + (p.pasos.map(s =>
     `<li class="${s.completado ? 'hecho' : ''}"><button class="check" data-a="togglePaso" data-id="${s.id}">${s.completado ? '☑' : '☐'}</button><span class="grow">${esc(s.titulo)}</span>${enlaceHtml(s.enlace)}<button class="mini" data-a="editarTexto" data-tipo="paso" data-id="${s.id}">✏️</button><button class="mini" data-a="borrar" data-tipo="paso" data-id="${s.id}">🗑️</button></li>`).join('') || '<li class="meta">Sin pasos.</li>') + '</ul>' +
-    `<form class="fila" data-f="paso" data-id="${p.id}"><input class="grow" name="titulo" placeholder="Nuevo paso" required><input name="enlace" class="fecha" placeholder="Enlace" inputmode="url"><button class="btn peque">＋</button></form></section>`;
+    `<form class="fila" data-f="paso" data-id="${p.id}"><input class="grow" name="titulo" placeholder="Nuevo paso" required><input name="enlace" class="fecha" placeholder="Enlace" inputmode="url"><button class="btn peque">＋</button></form></section>`);   // programa solo de tarjetas (p.solo_tarjetas): sin pasos ni barra
+  const cps = p.campos || ['Pregunta', 'Respuesta'];
   if (P.modulos.includes('repaso')) {
     h += `<h2>Tarjetas de repaso (${p.tarjetas.length})</h2><section class="card">${p.tarjetas.length ? `<a class="btn peque" href="#repaso/${p.id}">🧠 Repasar${pend ? ' (' + pend + ')' : ''}</a>` : ''}<ul class="lista">` +
       p.tarjetas.map(c => `<li><span class="grow"><strong>${esc(c.pregunta)}</strong><br><span class="meta">${esc(c.respuesta)}</span></span><span class="chip">caja ${c.caja}</span><button class="mini" data-a="borrar" data-tipo="tarjeta" data-id="${c.id}">🗑️</button></li>`).join('') + '</ul>' +
-      `<form class="form" data-f="tarjeta" data-id="${p.id}"><label>Pregunta<input name="pregunta" required></label><label>Respuesta<textarea name="respuesta" rows="2" required></textarea></label><button class="btn peque">＋ Tarjeta</button></form></section>`;
+      `<form class="form" data-f="tarjeta" data-id="${p.id}"><label>${esc(cps[0])}<input name="pregunta" required></label><label>${esc(cps[1])}<textarea name="respuesta" rows="2" required></textarea></label><button class="btn peque">＋ Tarjeta</button></form></section>`;
   }
   return h + `<button class="btn peligro" data-a="borrar" data-tipo="programa" data-id="${p.id}">Eliminar programa</button>`;
 }
